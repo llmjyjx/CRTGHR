@@ -1,0 +1,53 @@
+name: Deploy frontend to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 后端地址：默认用 index.html 里写死的 <meta name="api-base">；
+      # 若在仓库 Variables 里配置了 API_BASE_URL，则以它为准（改后端地址不用改代码）
+      - name: Inject API base (optional)
+        if: vars.API_BASE_URL != ''
+        run: |
+          python3 - "$API_BASE_URL" <<'PY'
+          import re, sys, pathlib
+          api = sys.argv[1].rstrip('/')
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          s = re.sub(r'(<meta name="api-base" content=")[^"]*(")', r'\g<1>%s\g<2>' % api, s, count=1)
+          p.write_text(s, encoding='utf-8')
+          print('api-base ->', api)
+          PY
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          cp index.html _site/index.html
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

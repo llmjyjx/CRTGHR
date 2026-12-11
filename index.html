@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2563EB">
+<!-- 后端 API 地址：与后端同源部署时留空；静态托管时填后端完整地址，如 https://api.example.com -->
+<meta name="api-base" content="https://hundreds-correction-princess-clock.trycloudflare.com">
+<title>人力通 · 移动端</title>
+<style>
+:root{
+  --primary:#2563EB;--primary-d:#1E40AF;--page:#EEF2F7;--card:#fff;
+  --text:#0F172A;--muted:#64748B;--line:#E8EDF4;
+  --ok:#10B981;--warn:#F59E0B;--danger:#EF4444;--cyan:#06B6D4;--orange:#F97316;
+  --softblue:#EAF2FE;--softgreen:#E9F8F1;--softorange:#FEF3E2;--softred:#FDECEC;--softcyan:#E4F7FA;--softpurple:#F1ECFE;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#dfe5ee;color:var(--text);display:flex;align-items:center;justify-content:center;min-height:100vh}
+/* 桌面显示手机框，手机端全屏 */
+#phone{width:100%;max-width:430px;height:100vh;max-height:932px;background:var(--page);
+  display:flex;flex-direction:column;position:relative;overflow:hidden}
+@media(min-width:500px){#phone{height:900px;border-radius:44px;box-shadow:0 30px 70px rgba(25,45,85,.28);border:9px solid #121826}}
+@media(max-width:499px){body{background:var(--page)}#phone{height:100dvh;max-height:none}}
+
+.app{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.app::-webkit-scrollbar{display:none}
+.tabbar{flex:0 0 auto;height:calc(60px + var(--safe-b));padding-bottom:var(--safe-b);
+  background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around}
+.tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:#94A3B8;font-size:10px;position:relative;cursor:pointer}
+.tb svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tb.on{color:var(--primary);font-weight:700}
+.tb .bdg{position:absolute;top:-4px;right:calc(50% - 20px);background:var(--danger);color:#fff;font-size:9px;
+  min-width:16px;height:16px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;font-weight:700}
+
+/* 顶部栏 */
+.hero{background:linear-gradient(135deg,#2563EB,#1E40AF);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 18px;border-radius:0 0 22px 22px}
+.hero .r1{display:flex;align-items:center;justify-content:space-between}
+.hero h1{font-size:22px;font-weight:750;letter-spacing:.5px}
+.hero .sub{font-size:11px;opacity:.85;margin-top:4px}
+.hero .avatar{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:18px}
+.search{display:flex;align-items:center;gap:8px;background:#fff;border-radius:11px;padding:10px 12px;color:var(--muted);font-size:12.5px;margin-top:14px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.search svg{width:15px;height:15px;flex:0 0 auto;stroke:#94A3B8;fill:none;stroke-width:2}
+.search input{border:none;outline:none;flex:1;font-size:12.5px;color:var(--text);background:transparent;width:100%}
+.search input::placeholder{color:#94A3B8}
+
+/* 导航栏(详情页) */
+.navbar{position:sticky;top:0;z-index:20;height:calc(52px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);
+  background:linear-gradient(135deg,#2563EB,#1E40AF);color:#fff;display:flex;align-items:center;padding-left:12px;padding-right:16px;gap:6px}
+.navbar .back{font-size:30px;width:32px;cursor:pointer;line-height:1}
+.navbar .nt{font-size:16px;font-weight:700}
+.navbar .nr{margin-left:auto;font-size:11px;opacity:.85}
+
+/* 待办宫格 */
+.todo-head{padding:20px 16px 6px;display:flex;align-items:flex-end;justify-content:space-between}
+.todo-head .t{font-size:24px;font-weight:780}
+.todo-head .sum{font-size:11px;color:var(--muted);text-align:right;line-height:1.5}
+.todo-head .sum b{color:var(--danger);font-size:17px}
+.todo-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 14px}
+.todo-item{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:12px 10px;box-shadow:0 2px 9px rgba(30,50,90,.05);cursor:pointer;transition:transform .12s}
+.todo-item:active{transform:scale(.97)}
+.todo-item .ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.todo-item .ic svg{width:21px;height:21px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.todo-item .tt{font-size:12px;font-weight:700;line-height:1.3}
+.todo-item .cnt{font-size:10px;color:var(--danger);margin-top:5px;font-weight:600}
+.todo-item .cnt.none{color:#CBD5E1;font-weight:500}
+.b-blue{background:#3B82F6}.b-green{background:#10B981}.b-cyan{background:#06B6D4}
+.b-yellow{background:#F59E0B}.b-orange{background:#F97316}.b-purple{background:#7C3AED}
+
+.sec{padding:16px 14px 0}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sec-h h3{font-size:14px;font-weight:700}
+.sec-h .more{font-size:11px;color:var(--primary);cursor:pointer}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 9px rgba(30,50,90,.05);overflow:hidden}
+.row{display:flex;align-items:center;gap:11px;padding:12px 13px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:none}
+.row:active{background:#F8FAFD}
+.av{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#DBEAFE,#BFDBFE);color:var(--primary-d);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.av.g{background:linear-gradient(135deg,#D1FAE5,#A7F3D0);color:#047857}
+.av.o{background:linear-gradient(135deg,#FEF3C7,#FDE68A);color:#B45309}
+.av.p{background:linear-gradient(135deg,#EDE9FE,#DDD6FE);color:#6D28D9}
+.av.r{background:linear-gradient(135deg,#FEE2E2,#FECACA);color:#B91C1C}
+.row .info{flex:1;min-width:0}
+.row .t{font-size:13px;font-weight:650;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row .s{font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rv{text-align:right;flex:0 0 auto;font-size:12px;font-weight:650;color:var(--muted)}
+.row .rv.money{color:var(--primary-d);font-size:13px}
+.chev{width:15px;height:15px;color:#CBD5E1;flex:0 0 auto;stroke:#CBD5E1;fill:none;stroke-width:2}
+
+.tag{font-size:9.5px;padding:2px 7px;border-radius:6px;font-weight:600;white-space:nowrap;display:inline-block}
+.tag.b{background:var(--softblue);color:var(--primary-d)}
+.tag.g{background:var(--softgreen);color:#047857}
+.tag.o{background:var(--softorange);color:#B45309}
+.tag.r{background:var(--softred);color:#DC2626}
+.tag.gray{background:#F1F5F9;color:#64748B}
+.tag.cyan{background:var(--softcyan);color:#0E7490}
+.tag.purple{background:var(--softpurple);color:#6D28D9}
+
+.chips{display:flex;gap:7px;padding:14px 14px 2px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{font-size:11px;padding:6px 13px;border-radius:16px;background:#fff;color:#475569;font-weight:600;border:1px solid var(--line);white-space:nowrap;cursor:pointer;flex:0 0 auto}
+.chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:8px 14px}
+.stats.c3{grid-template-columns:repeat(3,1fr)}
+.stat{background:#fff;border-radius:14px;padding:13px;box-shadow:0 2px 9px rgba(30,50,90,.05)}
+.stat .v{font-size:19px;font-weight:760;line-height:1.1}
+.stat.sm .v{font-size:16px}
+.stat .l{font-size:10.5px;color:var(--muted);margin-top:7px}
+.stat .d{font-size:10px;margin-top:6px}
+.up{color:var(--ok)}.dn{color:var(--warn)}.rd{color:var(--danger)}
+
+/* 员工详情 */
+.profile{background:linear-gradient(135deg,#2563EB,#1E40AF);color:#fff;padding:18px 18px 20px}
+.profile .pa{display:flex;align-items:center;gap:13px}
+.profile .bigav{width:60px;height:60px;border-radius:16px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;flex:0 0 auto}
+.profile .pn{font-size:20px;font-weight:750}
+.profile .pr{font-size:11.5px;opacity:.9;margin-top:5px;line-height:1.5}
+.profile .ptags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.profile .ptags .tag{background:rgba(255,255,255,.2);color:#fff}
+.ptabs{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);scrollbar-width:none;position:sticky;top:0;z-index:10}
+.ptabs::-webkit-scrollbar{display:none}
+.pt{flex:0 0 auto;font-size:12px;color:#64748B;padding:13px 15px;font-weight:600;position:relative;cursor:pointer;white-space:nowrap}
+.pt.on{color:var(--primary);font-weight:750}
+.pt.on::after{content:"";position:absolute;bottom:0;left:15px;right:15px;height:3px;background:var(--primary);border-radius:3px}
+.info-card{margin:14px 14px 0;background:#fff;border-radius:14px;padding:4px 14px;box-shadow:0 2px 9px rgba(30,50,90,.05)}
+.frow{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.frow:last-child{border-bottom:none}
+.frow .k{color:var(--muted);flex:0 0 auto}
+.frow .v{font-weight:600;text-align:right;color:var(--text);max-width:62%;word-break:break-all}
+
+.item{background:#fff;border-radius:13px;padding:13px;margin-bottom:10px;box-shadow:0 2px 9px rgba(30,50,90,.05)}
+.item .it1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.item .in{font-size:13px;font-weight:700}
+.item .i2{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.85}
+.item .i2 b{color:#475569;font-weight:600}
+.bar{height:6px;background:#EEF2F7;border-radius:4px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--primary);border-radius:4px}
+
+.tcard{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 2px 9px rgba(30,50,90,.05);cursor:pointer}
+.tcard:active{background:#F8FAFD}
+.tcard .tt{font-size:14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.tcard .tm{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:11px;color:var(--muted);margin-bottom:8px}
+.tcard .tm b{color:#475569;font-weight:500}
+.monthbar{display:flex;align-items:center;justify-content:center;gap:24px;padding:14px;font-size:14px;font-weight:700}
+.monthbar .arw{color:#94A3B8;font-size:22px;cursor:pointer;padding:0 8px}
+
+.notice{display:flex;gap:11px;padding:13px;border-bottom:1px solid var(--line);cursor:pointer}
+.notice:last-child{border-bottom:none}
+.notice:active{background:#F8FAFD}
+.notice.unread{background:#F7FAFF}
+.dot{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.dot svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.notice .nt{font-size:12.5px;font-weight:650;display:flex;align-items:center;gap:6px}
+.notice .ns{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.55}
+.notice .nd{font-size:10px;color:#94A3B8;margin-top:6px}
+.udot{width:7px;height:7px;border-radius:50%;background:var(--danger);flex:0 0 auto}
+
+.msgdetail{background:#fff;margin:14px 14px 0;border-radius:14px;padding:16px;box-shadow:0 2px 9px rgba(30,50,90,.05)}
+.msgdetail h3{font-size:17px;font-weight:750;margin-bottom:9px;line-height:1.4}
+.msgdetail .meta{font-size:11px;color:var(--muted);padding-bottom:12px;border-bottom:1px solid var(--line)}
+.msgdetail .body{font-size:13px;color:#334155;line-height:1.95;padding-top:12px}
+.msgdetail .att{margin-top:14px;padding:11px;background:var(--page);border-radius:10px;font-size:11px;color:var(--muted);line-height:1.8}
+.perm{margin:14px 14px 0;background:var(--softorange);border:1px solid #FDE3B8;border-radius:12px;padding:11px 13px;font-size:11px;color:#92400E;line-height:1.6;display:flex;gap:8px}
+.empty{text-align:center;color:var(--muted);font-size:12px;padding:40px 20px}
+.foot-note{text-align:center;font-size:10px;color:#94A3B8;padding:22px 14px 30px;line-height:1.7}
+.hidden{display:none!important}
+/* ==== 档案附件 ==== */
+.atv-photo{display:flex;flex-direction:column;align-items:center;padding:16px 14px 6px}
+.atv-photo .frame{width:120px;height:160px;border-radius:12px;overflow:hidden;background:#E8EEF7;border:2px solid #fff;box-shadow:0 6px 18px rgba(25,45,85,.14);cursor:pointer}
+.atv-photo .frame img{width:100%;height:100%;object-fit:cover;display:block}
+.atv-photo .cap{font-size:11px;color:var(--muted);margin-top:8px}
+.atv-list{padding:12px 14px 4px}
+.atv-list .sec-h{margin-bottom:4px}
+.atv-item{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:9px;cursor:pointer}
+.atv-item:active{background:var(--page)}
+.fico{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex:0 0 auto;letter-spacing:.3px}
+.fico.pdf{background:linear-gradient(135deg,#EF4444,#DC2626)}
+.fico.img{background:linear-gradient(135deg,#3B82F6,#2563EB)}
+.fico.doc{background:linear-gradient(135deg,#2563EB,#1D4ED8)}
+.fico.zip{background:linear-gradient(135deg,#F59E0B,#D97706)}
+.fico.other{background:linear-gradient(135deg,#64748B,#475569)}
+.atv-meta{flex:1;min-width:0}
+.atv-meta .n{font-size:13px;font-weight:650;color:#1E293B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atv-meta .d{font-size:10.5px;color:var(--muted);margin-top:4px}
+.atv-go{font-size:11px;color:var(--blue);font-weight:650;flex:0 0 auto}
+/* ==== 预览浮层 ==== */
+.pv-overlay{position:absolute;inset:0;background:rgba(15,23,42,.96);z-index:99;display:flex;flex-direction:column}
+.pv-bar{height:52px;display:flex;align-items:center;gap:10px;padding:0 12px;color:#fff;flex:0 0 auto}
+.pv-bar .pv-close{font-size:26px;line-height:1;width:34px;cursor:pointer;text-align:center}
+.pv-bar .pv-title{flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-bar .pv-open{font-size:11px;color:#93C5FD;border:1px solid #3B82F6;padding:6px 10px;border-radius:8px;cursor:pointer;flex:0 0 auto}
+.pv-body{flex:1;position:relative;overflow:auto;display:flex;align-items:flex-start;justify-content:center}
+.pv-body iframe{width:100%;height:100%;min-height:600px;border:0;background:#fff}
+.pv-body img{max-width:100%;height:auto;display:block;margin:auto}
+.pv-tip{color:#94A3B8;font-size:11px;text-align:center;padding:16px;line-height:1.8}
+/* ==== 登录页 ==== */
+.login{position:absolute;inset:0;z-index:200;background:linear-gradient(160deg,#1E3A8A 0%,#2563EB 42%,#3B82F6 100%);display:flex;flex-direction:column;color:#fff;overflow:auto}
+.login.hidden{display:none}
+.lg-deco{position:absolute;border-radius:50%;background:rgba(255,255,255,.07)}
+.lg-deco.a{width:220px;height:220px;top:-70px;right:-70px}
+.lg-deco.b{width:150px;height:150px;bottom:60px;left:-60px}
+.lg-logo{margin:64px 28px 0;display:flex;align-items:center;gap:13px}
+.lg-logo .mk{width:52px;height:52px;border-radius:15px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:26px;backdrop-filter:blur(6px)}
+.lg-logo h1{font-size:23px;font-weight:800;margin:0;letter-spacing:1px}
+.lg-logo .sub{font-size:11px;opacity:.8;margin-top:3px;letter-spacing:2px}
+.lg-form{margin:44px 26px 0;position:relative;z-index:1}
+.lg-field{background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.25);border-radius:14px;padding:4px 14px;margin-bottom:15px;backdrop-filter:blur(6px)}
+.lg-field:focus-within{border-color:#fff;background:rgba(255,255,255,.2)}
+.lg-field .lb{font-size:10px;opacity:.85;display:block;margin-top:7px}
+.lg-field input{width:100%;background:transparent;border:0;outline:0;color:#fff;font-size:15px;padding:6px 0 10px}
+.lg-field input::placeholder{color:rgba(255,255,255,.5)}
+.lg-btn{width:100%;background:#fff;color:#1D4ED8;font-size:16px;font-weight:750;border:0;border-radius:14px;padding:15px;margin-top:8px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.lg-btn:active{transform:scale(.98)}
+.lg-btn:disabled{opacity:.6}
+.lg-err{color:#FECACA;font-size:12px;text-align:center;min-height:18px;margin-top:10px}
+.lg-foot{margin-top:auto;padding:24px;text-align:center;font-size:10.5px;opacity:.7;line-height:1.9;position:relative;z-index:1}
+.lg-hint{background:rgba(255,255,255,.12);border-radius:10px;padding:10px 12px;font-size:10.5px;line-height:1.7;margin:20px 26px 0;position:relative;z-index:1}
+/* 用户信息条 */
+.userbar{display:flex;align-items:center;gap:9px;background:linear-gradient(135deg,#EFF6FF,#DBEAFE);border:1px solid #BFDBFE;border-radius:12px;padding:9px 12px;margin:12px 14px 0}
+.userbar .ub-av{width:34px;height:34px;border-radius:10px;background:#2563EB;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:0 0 auto}
+.userbar .ub-meta{flex:1;min-width:0}
+.userbar .ub-n{font-size:12.5px;font-weight:700;color:#1E3A8A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.userbar .ub-r{font-size:10px;color:#3B82F6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.userbar .ub-out{font-size:10.5px;color:#DC2626;border:1px solid #FCA5A5;padding:5px 9px;border-radius:8px;cursor:pointer;flex:0 0 auto}
+</style>
+</head>
+<body>
+<div id="phone">
+  <div class="app" id="app"></div>
+  <div class="tabbar" id="tabbar"></div>
+  <div class="login" id="loginPage">
+    <div class="lg-deco a"></div><div class="lg-deco b"></div>
+    <div class="lg-logo"><div class="mk"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div><h1>人力通</h1><div class="sub">铁路人力资源移动平台</div></div></div>
+    <form class="lg-form" id="lgForm">
+      <div class="lg-field"><span class="lb">账号</span><input id="lgUser" type="text" autocomplete="username" placeholder="请输入登录账号"></div>
+      <div class="lg-field"><span class="lb">密码</span><input id="lgPwd" type="password" autocomplete="current-password" placeholder="请输入密码"></div>
+      <button class="lg-btn" type="submit" id="lgBtn">登 录</button>
+      <div class="lg-err" id="lgErr"></div>
+    </form>
+    <div class="lg-hint">ℹ️ 使用你的人力系统账号登录，页面仅展示你权限范围内的数据。</div>
+    <div class="lg-foot">人力通 · 只读查看<br>数据权限由账号角色自动控制</div>
+  </div>
+</div>
+
+<script>
+const FALLBACK_DATA = {"todo": {"types": [{"name": "职称评定", "count": 0}, {"name": "人员调动", "count": 40}, {"name": "技能鉴定", "count": 0}, {"name": "见习生定职", "count": 0}, {"name": "人员基本信息变动", "count": 0}, {"name": "项目人员需求", "count": 6}, {"name": "退休人员申请", "count": 0}, {"name": "自培", "count": 158}, {"name": "委培", "count": 43}, {"name": "特种作业证书", "count": 2420}], "realCats": {"自培": 894, "人员基本信息变动": 92, "委培": 242, "发文审批": 695, "其他审批": 66, "证书": 11}, "recent": [{"subject": "请审批陈梦娟提交的流程：《自培管理班级[三级安全教育培训、专项教育培训]的审核流程》", "type": "1", "by": "2060318083349233666", "time": "2026-12-08"}, {"subject": "请审批陈梦娟提交的流程：《自培管理班级[三级安全教育培训、专项教育培训]的审核流程》", "type": "1", "by": "2060318083349233666", "time": "2026-12-08"}, {"subject": "请审批陈梦娟提交的流程：《自培管理班级[三级安全教育培训、专项教育培训]的审核流程》", "type": "1", "by": "2060318083349233666", "time": "2026-12-08"}, {"subject": "请审批陈梦娟提交的流程：《自培管理班级[三级安全教育培训、专项教育培训]的审核流程》", "type": "1", "by": "2060318083349233666", "time": "2026-12-08"}, {"subject": "您提交的流程：《《孟松松》的基础信息修改流程》，已审批通过", "type": "2", "by": "2081542616391372802", "time": "2026-12-08"}, {"subject": "请审批胡素军提交的流程：《委培管理班级[公路水运继续教育培训1]的审核流程》", "type": "1", "by": "1971136287756382209", "time": "2026-12-08"}, {"subject": "请审批胡素军提交的流程：《委培管理班级[公路水运继续教育培训1]的审核流程》", "type": "1", "by": "2059620609030680577", "time": "2026-12-08"}, {"subject": "请审批陈光富提交的流程：《《孟松松》的基础信息修改流程》", "type": "1", "by": "2059618255627677697", "time": "2026-12-08"}, {"subject": "您提交的流程：《委培管理班级[公路水运继续教育培训]的审核流程》，已被审批人驳回", "type": "2", "by": "1971136287756382209", "time": "2026-12-08"}, {"subject": "请审批麻林提交的流程：《委培管理班级[特种种业（低压电工）培训班]的审核流程》", "type": "1", "by": "2059620560007655426", "time": "2026-12-08"}, {"subject": "请审批申林冬提交的流程：《自培管理班级[走马岭隧道超前地质预报]的审核流程》", "type": "1", "by": "2086629653347934210", "time": "2026-12-08"}, {"subject": "请审批申林冬提交的流程：《自培管理班级[起重吊装作业安全培训]的审核流程》", "type": "1", "by": "2086629653347934210", "time": "2026-12-08"}, {"subject": "请审批申林冬提交的流程：《自培管理班级[项目物资培训]的审核流程》", "type": "1", "by": "2086629653347934210", "time": "2026-12-08"}, {"subject": "请审批申林冬提交的流程：《自培管理班级[大体积混凝土施工]的审核流程》", "type": "1", "by": "2086629653347934210", "time": "2026-12-08"}, {"subject": "请审批刘春雅提交的流程：《委培管理班级[电工技能大赛赛前培训]的审核流程》", "type": "1", "by": "1971136287756382209", "time": "2026-12-08"}, {"subject": "请审批刘春雅提交的流程：《委培管理班级[2026年施工现场专业人员继续教育]的审核流程》", "type": "1", "by": "1971136287756382209", "time": "2026-12-08"}, {"subject": "请审批刘春雅提交的流程：《委培管理班级[“鲲鹏计划”项目工程部长培训班]的审核流程》", "type": "1", "by": "1971136287756382209", "time": "2026-12-08"}, {"subject": "请审批刘春雅提交的流程：《委培管理班级[施工现场劳务员继续教育]的审核流程》", "type": "1", "by": "1971136287756382209", "time": "2026-12-08"}, {"subject": "请审批刘春雅提交的流程：《委培管理班级[集团“鲲鹏计划”项目工程部长培训班]的审核流程》", "type": "1", "by": "1971136287756382209", "time": "2026-12-08"}, {"subject": "请审批赵谭提交的流程：《自培管理班级[长赣铁路5标项目二分部一季度见习生培训班]的审核流程》", "type": "1", "by": "2130109092458991618", "time": "2026-12-08"}, {"subject": "请审批赵谭提交的流程：《自培管理班级[长赣铁路5标项目二分部一季度见习生培训班]的审核流程》", "type": "1", "by": "2130109092458991618", "time": "2026-12-08"}, {"subject": "请审批赵谭提交的流程：《自培管理班级[长赣铁路5标项目二分部一季度见习生培训班]的审核流程》", "type": "1", "by": "2130109092458991618", "time": "2026-12-08"}, {"subject": "请审批赵谭提交的流程：《自培管理班级[长赣铁路5标项目二分部一季度见习生培训班]的审核流程》", "type": "1", "by": "2130109092458991618", "time": "2026-12-08"}, {"subject": "请审批赵谭提交的流程：《自培管理班级[长赣铁路5标项目二分部一季度见习生培训班]的审核流程》", "type": "1", "by": "2130109092458991618", "time": "2026-12-08"}, {"subject": "您提交的流程：《《王文龙》的基础信息修改流程》，已审批通过", "type": "2", "by": "2081542616391372802", "time": "2026-12-08"}, {"subject": "请审批张源提交的流程：《《王文龙》的基础信息修改流程》", "type": "1", "by": "2081542616391372802", "time": "2026-12-08"}, {"subject": "请审批张源提交的流程：《发文[关于转派李鸿锋等五人工作的通知]的审核流程》", "type": "1", "by": "2081542616391372802", "time": "2026-12-08"}, {"subject": "请审批崔福祥提交的流程：《委培管理班级[2026年度土建安装专业造价工程师继续教育、八大员继续教育]的审核流程》", "type": "1", "by": "2059620575887290369", "time": "2026-12-08"}, {"subject": "请审批陈梦娟提交的流程：《自培管理班级[特殊工种安全技术交底培训]的审核流程》", "type": "1", "by": "2060318083349233666", "time": "2026-12-07"}, {"subject": "请审批陈梦娟提交的流程：《自培管理班级[特殊工种安全技术交底培训]的审核流程》", "type": "1", "by": "2060318083349233666", "time": "2026-12-07"}], "total": 12109}, "staff": {"list": [{"name": "谢锦宇", "code": "TC2873", "type": "天诚佳业", "gender": "男", "age": "33", "edu": "12", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-11-01", "posStatus": "在岗", "project": "信息化公司", "post": "二级部员", "phone": "134****5550", "firstEdu": "12", "firstSchool": "大连民族大学", "firstMajor": "艺术设计", "highSchool": "大连民族大学", "highMajor": "艺术设计", "archiveAge": "33", "skill": "", "workerLevel": ""}, {"name": "陈文贤", "code": "TC2872", "type": "天诚佳业", "gender": "女", "age": "31", "edu": "12", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-11-01", "posStatus": "在岗", "project": "信息化公司", "post": "二级部员", "phone": "188****1675", "firstEdu": "12", "firstSchool": "华南理工大学广州学院", "firstMajor": "车辆工程", "highSchool": "华南理工大学广州学院", "highMajor": "车辆工程", "archiveAge": "31", "skill": "", "workerLevel": ""}, {"name": "陈禹翔", "code": "TC2871", "type": "天诚佳业", "gender": "男", "age": "23", "edu": "12", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-11-01", "posStatus": "在岗", "project": "信息化公司", "post": "二级部员", "phone": "158****0846", "firstEdu": "12", "firstSchool": "山东交通学院", "firstMajor": "海事管理", "highSchool": "山东交通学院", "highMajor": "海事管理", "archiveAge": "23", "skill": "", "workerLevel": ""}, {"name": "李豪", "code": "TC2870", "type": "天诚佳业", "gender": "男", "age": "33", "edu": "12", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-10-20", "posStatus": "在岗", "project": "信息化公司", "post": "二级部员", "phone": "191****4380", "firstEdu": "12", "firstSchool": "长春建筑学院", "firstMajor": "计算机科学与技术", "highSchool": "长春建筑学院", "highMajor": "计算机科学与技术", "archiveAge": "33", "skill": "", "workerLevel": ""}, {"name": "周宇涛", "code": "TC289", "type": "天诚佳业", "gender": "男", "age": "23", "edu": "10", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-11-01", "posStatus": "在岗", "project": "信息化公司", "post": "二级部员", "phone": "173****2624", "firstEdu": "1", "firstSchool": "1", "firstMajor": "1", "highSchool": "国家开放大学", "highMajor": "计算机网络技术", "archiveAge": "23", "skill": "", "workerLevel": ""}, {"name": "测试公司", "code": "45334", "type": "职工", "gender": "男", "age": "38", "edu": "14", "title": "", "political": "", "toWork": "2021-01-20", "joinUnit": "", "posStatus": "在岗", "project": "信息化公司", "post": "", "phone": "135****6046", "firstEdu": "本科", "firstSchool": "兰州交大", "firstMajor": "测量", "highSchool": "北大", "highMajor": "测量", "archiveAge": "", "skill": "", "workerLevel": ""}, {"name": "测试正版", "code": "", "type": "", "gender": "男", "age": "38", "edu": "14", "title": "", "political": "qz", "toWork": "2021-01-20", "joinUnit": "", "posStatus": "在岗", "project": "测试", "post": "主任（主持工作）", "phone": "135****6046", "firstEdu": "本科", "firstSchool": "兰州交大", "firstMajor": "测量", "highSchool": "北大", "highMajor": "测量", "archiveAge": "", "skill": "", "workerLevel": ""}, {"name": "曹英", "code": "TC2848", "type": "天诚佳业", "gender": "男", "age": "31", "edu": "10", "title": "35", "political": "qz", "toWork": "", "joinUnit": "2017-03-05", "posStatus": "在岗", "project": "阿布扎比中岛公园大道1B项目经理部（分包）", "post": "副经理（履约总工）", "phone": "183****2747", "firstEdu": "专科", "firstSchool": "贵州民族大学", "firstMajor": "建筑设计", "highSchool": "贵州民族大学", "highMajor": "建筑设计", "archiveAge": "31", "skill": "11", "workerLevel": "7"}, {"name": "曹剑", "code": "TC2848", "type": "天诚佳业", "gender": "男", "age": "-1968", "edu": "10", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "测量试验分公司", "post": "三级部员", "phone": "183****2747", "firstEdu": "专科", "firstSchool": "贵州民族大学", "firstMajor": "建筑设计", "highSchool": "贵州民族大学", "highMajor": "建筑设计", "archiveAge": "0", "skill": "11", "workerLevel": "7"}, {"name": "张雅婷", "code": "TC2868", "type": "天诚佳业", "gender": "女", "age": "23", "edu": "12", "title": "", "political": "ty", "toWork": "", "joinUnit": "2026-11-01", "posStatus": "在岗", "project": "广深高速公路深圳段改扩建TJ4标项目经理部", "post": "见习生", "phone": "151****6342", "firstEdu": "12", "firstSchool": "武夷学院", "firstMajor": "工程造价", "highSchool": "武夷学院", "highMajor": "工程造价", "archiveAge": "23", "skill": "", "workerLevel": ""}, {"name": "刘行", "code": "TC2867", "type": "天诚佳业", "gender": "男", "age": "21", "edu": "3", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-11-01", "posStatus": "在岗", "project": "重庆涪陵西环一项目", "post": "三级部员", "phone": "193****6816", "firstEdu": "3", "firstSchool": "河南工程学院中隧人才院", "firstMajor": "交通工程机械运用与维修", "highSchool": "河南工程学院中隧人才院", "highMajor": "交通工程机械运用与维修", "archiveAge": "21", "skill": "", "workerLevel": ""}, {"name": "谷世聪", "code": "TC2866", "type": "天诚佳业", "gender": "男", "age": "25", "edu": "10", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-11-01", "posStatus": "在岗", "project": "引江补汉工程土建施工及金结机电安装5标项目经理部", "post": "三级部员", "phone": "175****2857", "firstEdu": "10", "firstSchool": "安阳学院", "firstMajor": "人力资源管理", "highSchool": "安阳学院", "highMajor": "人力资源管理", "archiveAge": "25", "skill": "", "workerLevel": ""}, {"name": "王锡锋", "code": "00241005", "type": "职工", "gender": "男", "age": "47", "edu": "14", "title": "22", "political": "dy", "toWork": "", "joinUnit": "2001-07-01", "posStatus": "在岗", "project": "公司总部  (公司领导）", "post": "党委书记、董事、法定代表人", "phone": "135****3905", "firstEdu": "12", "firstSchool": "焦作矿业学院", "firstMajor": "矿井建设", "highSchool": "西南交通大学", "highMajor": "项目管理领域工程", "archiveAge": "47", "skill": "", "workerLevel": ""}, {"name": "赵皓毅", "code": "TC2865", "type": "天诚佳业", "gender": "男", "age": "22", "edu": "12", "title": "", "political": "ty", "toWork": "", "joinUnit": "2026-10-15", "posStatus": "在岗", "project": "广深高速公路深圳段改扩建TJ4标项目经理部", "post": "见习生", "phone": "139****5885", "firstEdu": "12", "firstSchool": "华南农业大学", "firstMajor": "汉语言文学", "highSchool": "华南农业大学", "highMajor": "汉语言文学", "archiveAge": "22", "skill": "", "workerLevel": ""}, {"name": "孟亚琦", "code": "TC2864", "type": "天诚佳业", "gender": "女", "age": "32", "edu": "12", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-10-08", "posStatus": "在岗", "project": "南沙明珠湾跨江通道项目部", "post": "二级部员", "phone": "185****2019", "firstEdu": "10", "firstSchool": "郑州财经学院", "firstMajor": "会计电算化", "highSchool": "河南财经政法大学", "highMajor": "会计学", "archiveAge": "32", "skill": "", "workerLevel": ""}, {"name": "欧阳义", "code": "TC2863", "type": "天诚佳业", "gender": "男", "age": "33", "edu": "10", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-10-10", "posStatus": "在岗", "project": "常州市城市轨道交通5号线工程土建施工05标项目经理部", "post": "三级部员", "phone": "133****2759", "firstEdu": "2", "firstSchool": "桂阳县第一中学", "firstMajor": "无", "highSchool": "无锡太湖创意职业技术学院", "highMajor": "建筑工程技术", "archiveAge": "33", "skill": "", "workerLevel": ""}, {"name": "刘思壮", "code": "TC2862", "type": "天诚佳业", "gender": "男", "age": "23", "edu": "10", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-09-23", "posStatus": "在岗", "project": "南沙龙穴岛北孖沙一路道路工程", "post": "三级部员", "phone": "155****5210", "firstEdu": "10", "firstSchool": "临沂职业学院", "firstMajor": "大数据与会计", "highSchool": "临沂职业学院", "highMajor": "大数据与会计", "archiveAge": "22", "skill": "", "workerLevel": ""}, {"name": "周佳", "code": "TC2861", "type": "天诚佳业", "gender": "男", "age": "20", "edu": "12", "title": "", "political": "ty", "toWork": "", "joinUnit": "2026-10-02", "posStatus": "在岗", "project": "引江补汉工程土建施工及金结机电安装5标项目经理部", "post": "见习生", "phone": "172****8238", "firstEdu": "12", "firstSchool": "郑州工业应用技术学院", "firstMajor": "机械设计制造及其自动化", "highSchool": "郑州工业应用技术学院", "highMajor": "机械设计制造及其自动化", "archiveAge": "20", "skill": "", "workerLevel": ""}, {"name": "赵卓", "code": "TC2860", "type": "天诚佳业", "gender": "女", "age": "21", "edu": "10", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-09-23", "posStatus": "在岗", "project": "引江补汉工程土建施工及金结机电安装5标项目经理部", "post": "见习生", "phone": "175****0217", "firstEdu": "10", "firstSchool": "河南农业职业学院", "firstMajor": "园林技术", "highSchool": "河南农业职业学院", "highMajor": "园林技术", "archiveAge": "21", "skill": "", "workerLevel": ""}, {"name": "余小鸿", "code": "TC2859", "type": "天诚佳业", "gender": "女", "age": "26", "edu": "12", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-09-14", "posStatus": "在岗", "project": "重庆涪陵北环一项目", "post": "二级部员", "phone": "135****6533", "firstEdu": "12", "firstSchool": "重庆交通大学", "firstMajor": "旅游管理", "highSchool": "重庆交通大学", "highMajor": "旅游管理", "archiveAge": "26", "skill": "", "workerLevel": ""}, {"name": "王丹", "code": "TC2858", "type": "天诚佳业", "gender": "女", "age": "39", "edu": "12", "title": "", "political": "qz", "toWork": "", "joinUnit": "2026-09-14", "posStatus": "在岗", "project": "山西阳运高速T3标", "post": "二级部员", "phone": "173****1820", "firstEdu": "10", "firstSchool": "山西电力职业技术学院", "firstMajor": "电厂热能动力装置", "highSchool": "中南大学", "highMajor": "土木工程", "archiveAge": "39", "skill": "", "workerLevel": ""}, {"name": "刁国君", "code": "00246096", "type": "职工", "gender": "男", "age": "45", "edu": "12", "title": "21", "political": "dy", "toWork": "", "joinUnit": "2001-07-16", "posStatus": "在岗", "project": "中铁隧道集团三处有限公司", "post": "党委副书记、副总经理", "phone": "189****8109", "firstEdu": "3", "firstSchool": "成都铁路学校", "firstMajor": "铁道与桥梁工程", "highSchool": "西南交通大学", "highMajor": "土木工程", "archiveAge": "45", "skill": "", "workerLevel": ""}, {"name": "陈俊杰", "code": "TC2847", "type": "天诚佳业", "gender": "男", "age": "21", "edu": "12", "title": "36", "political": "ty", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "测量试验分公司", "post": "二级部员", "phone": "180****5285", "firstEdu": "10", "firstSchool": "武汉铁路桥梁职业学院", "firstMajor": "建筑工程技术", "highSchool": "武汉理工大学", "highMajor": "工程管理", "archiveAge": "21", "skill": "", "workerLevel": "7"}, {"name": "马鑫", "code": "TC2854", "type": "天诚佳业", "gender": "男", "age": "24", "edu": "10", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "测量试验分公司", "post": "三级部员", "phone": "173****5697", "firstEdu": "10", "firstSchool": "武汉铁路桥梁职业学院", "firstMajor": "铁道桥梁隧道工程技术", "highSchool": "武汉铁路桥梁职业学院", "highMajor": "铁道桥梁隧道工程技术", "archiveAge": "23", "skill": "12", "workerLevel": "7"}, {"name": "乔玉光", "code": "TC2845", "type": "天诚佳业", "gender": "男", "age": "39", "edu": "3", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "山西阳运高速T3标", "post": "三级部员", "phone": "185****8093", "firstEdu": "3", "firstSchool": "中铁隧道局中等专业学校", "firstMajor": "工程测量", "highSchool": "中铁隧道局中等专业学校", "highMajor": "工程测量", "archiveAge": "38", "skill": "11", "workerLevel": "7"}, {"name": "杨春发", "code": "CT2850", "type": "天诚佳业", "gender": "男", "age": "23", "edu": "10", "title": "36", "political": "ty", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "长赣铁路5标项目二分部", "post": "三级部员", "phone": "139****3341", "firstEdu": "10", "firstSchool": "武汉铁路桥梁职业学院", "firstMajor": "工程测量技术", "highSchool": "武汉铁路桥梁职业学院", "highMajor": "工程测量技术", "archiveAge": "23", "skill": "", "workerLevel": "7"}, {"name": "贺炳鑫", "code": "TC2849", "type": "天诚佳业", "gender": "男", "age": "28", "edu": "10", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "测量试验分公司", "post": "二级部员", "phone": "183****8613", "firstEdu": "3", "firstSchool": "中铁隧道集团中等专业学校", "firstMajor": "工程测量", "highSchool": "北京交通大学", "highMajor": "铁道工程技术", "archiveAge": "27", "skill": "", "workerLevel": "7"}, {"name": "周兴孟", "code": "TC2844", "type": "天诚佳业", "gender": "男", "age": "27", "edu": "10", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "大瑞铁路1#竖井项目部", "post": "三级部员", "phone": "187****0245", "firstEdu": "10", "firstSchool": "云南国土资源职业学院", "firstMajor": "地下与隧道工程技术", "highSchool": "云南国土资源职业学院", "highMajor": "地下与隧道工程技术", "archiveAge": "27", "skill": "", "workerLevel": "7"}, {"name": "李有沛", "code": "TC2856", "type": "天诚佳业", "gender": "男", "age": "30", "edu": "10", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "测量试验分公司", "post": "三级部员", "phone": "155****4872", "firstEdu": "1", "firstSchool": "笠山村初级中学", "firstMajor": "无", "highSchool": "国家开放大学", "highMajor": "建筑工程技术", "archiveAge": "30", "skill": "12", "workerLevel": "7"}, {"name": "田乐", "code": "TC2853", "type": "天诚佳业", "gender": "男", "age": "32", "edu": "10", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "康渝高铁KYZQ-4标", "post": "三级部员", "phone": "173****6177", "firstEdu": "10", "firstSchool": "淮南联合大学", "firstMajor": "机电一体化", "highSchool": "淮南联合大学", "highMajor": "机电一体化", "archiveAge": "32", "skill": "12", "workerLevel": "7"}, {"name": "文荣", "code": "TC2855", "type": "天诚佳业", "gender": "男", "age": "22", "edu": "3", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "测量试验分公司", "post": "三级部员", "phone": "157****0148", "firstEdu": "3", "firstSchool": "洛阳铁路信息工程学院", "firstMajor": "铁道桥梁隧道施工与维护", "highSchool": "洛阳铁路信息工程学校", "highMajor": "铁道桥梁隧道施工与维护", "archiveAge": "21", "skill": "", "workerLevel": "7"}, {"name": "黄月想", "code": "TC2851", "type": "天诚佳业", "gender": "男", "age": "24", "edu": "10", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "康渝高铁KYZQ-4标", "post": "三级部员", "phone": "188****7844", "firstEdu": "3", "firstSchool": "惠州市仲恺技工学校", "firstMajor": "机电一体化", "highSchool": "广东省开放大学", "highMajor": "工程建设管理", "archiveAge": "24", "skill": "51", "workerLevel": "7"}, {"name": "曹剑英", "code": "TC2848", "type": "天诚佳业", "gender": "男", "age": "31", "edu": "10", "title": "35", "political": "qz", "toWork": "", "joinUnit": "2017-03-05", "posStatus": "在岗", "project": "测量试验分公司", "post": "杂工", "phone": "183****2747", "firstEdu": "10", "firstSchool": "贵州民族大学", "firstMajor": "建筑设计", "highSchool": "贵州民族大学", "highMajor": "建筑设计", "archiveAge": "31", "skill": "11", "workerLevel": "7"}, {"name": "龙啸云", "code": "TC2852", "type": "天诚佳业", "gender": "男", "age": "25", "edu": "10", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "康渝高铁KYZQ-4标", "post": "三级部员", "phone": "177****3722", "firstEdu": "3", "firstSchool": "中铁隧道集团职工大学", "firstMajor": "道路与桥梁施工", "highSchool": "北京交通大学", "highMajor": "铁道工程技术", "archiveAge": "25", "skill": "12", "workerLevel": "1"}, {"name": "梁权光", "code": "TC2846", "type": "天诚佳业", "gender": "男", "age": "35", "edu": "12", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "测量试验分公司", "post": "二级部员", "phone": "159****0252", "firstEdu": "10", "firstSchool": "广西培贤国际职业学院", "firstMajor": "工程造价", "highSchool": "广西科技大学", "highMajor": "土木工程", "archiveAge": "35", "skill": "11", "workerLevel": "7"}, {"name": "王旭艳", "code": "TC2843", "type": "天诚佳业", "gender": "女", "age": "26", "edu": "12", "title": "36", "political": "ty", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "测量试验分公司", "post": "二级部员", "phone": "187****4974", "firstEdu": "3", "firstSchool": "贵州铁路技师学院", "firstMajor": "土建工程检测", "highSchool": "昆明理工大学", "highMajor": "土木工程", "archiveAge": "26", "skill": "", "workerLevel": ""}, {"name": "杨春发", "code": "TC2850", "type": "天诚佳业", "gender": "男", "age": "23", "edu": "10", "title": "", "political": "ty", "toWork": "", "joinUnit": "2024-05-12", "posStatus": "在岗", "project": "长赣铁路5标项目四分部", "post": "三级部员", "phone": "139****3341", "firstEdu": "10", "firstSchool": "武汉铁路桥梁职业学院", "firstMajor": "工程测量技术", "highSchool": "武汉铁路桥梁职业学院", "highMajor": "工程测量技术", "archiveAge": "23", "skill": "12", "workerLevel": "2"}, {"name": "梁权光", "code": "TC2846", "type": "天诚佳业", "gender": "男", "age": "35", "edu": "12", "title": "", "political": "qz", "toWork": "", "joinUnit": "2011-05-01", "posStatus": "在岗", "project": "广州机场高速公路改扩建工程SG03合同段项目经理部", "post": "试验员（三级部员）", "phone": "159****0252", "firstEdu": "12", "firstSchool": "广西科技大学", "firstMajor": "土木工程", "highSchool": "广西科技大学", "highMajor": "土木工程", "archiveAge": "35", "skill": "", "workerLevel": ""}, {"name": "曹剑英", "code": "TC2848", "type": "天诚佳业", "gender": "男", "age": "31", "edu": "10", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2026-09-01", "posStatus": "在岗", "project": "测量试验分公司", "post": "三级部员", "phone": "183****2747", "firstEdu": "10", "firstSchool": "贵州民族大学", "firstMajor": "建筑设计", "highSchool": "贵州民族大学", "highMajor": "建筑设计", "archiveAge": "31", "skill": "11", "workerLevel": "7"}, {"name": "贺炳鑫", "code": "TC2849", "type": "天诚佳业", "gender": "男", "age": "28", "edu": "10", "title": "", "political": "qz", "toWork": "", "joinUnit": "2016-01-01", "posStatus": "在岗", "project": "重庆涪陵西环一项目", "post": "三级部员", "phone": "183****8613", "firstEdu": "3", "firstSchool": "中铁隧道集团中等专业学校", "firstMajor": "工程测量", "highSchool": "北京交通大学", "highMajor": "铁道工程技术", "archiveAge": "27", "skill": "", "workerLevel": ""}, {"name": "王旭艳", "code": "TC2843", "type": "天诚佳业", "gender": "女", "age": "26", "edu": "12", "title": "19", "political": "qz", "toWork": "", "joinUnit": "2017-09-01", "posStatus": "在岗", "project": "莞深高速改扩建工程施工第四合同段项目经理部", "post": "试验员（二级部员）", "phone": "187****4974", "firstEdu": "3", "firstSchool": "贵州铁路技师学院", "firstMajor": "土建工程检测", "highSchool": "昆明理工大学", "highMajor": "土木工程", "archiveAge": "26", "skill": "", "workerLevel": ""}, {"name": "周兴孟", "code": "TC2844", "type": "天诚佳业", "gender": "男", "age": "7", "edu": "10", "title": "36", "political": "qz", "toWork": "", "joinUnit": "2020-10-12", "posStatus": "在岗", "project": "大瑞铁路项目部1号竖井分部", "post": "设计部三级部员", "phone": "187****0245", "firstEdu": "10", "firstSchool": "云南国土资源职业学院", "firstMajor": "地下与隧道工程技术", "highSchool": "云南国土资源职业学院", "highMajor": "地下与隧道工程技术", "archiveAge": "27", "skill": "11", "workerLevel": "7"}, {"name": "史兵见", "code": "9", "type": "职工", "gender": "男", "age": "37", "edu": "12", "title": "21", "political": "dy", "toWork": "", "joinUnit": "2013-07-01", "posStatus": "在岗", "project": "南沙龙穴岛北孖沙一路道路工程", "post": "总工程师（正职）", "phone": "186****4750", "firstEdu": "12", "firstSchool": "洛阳理工学院", "firstMajor": "土木工程", "highSchool": "洛阳理工学院", "highMajor": "土木工程", "archiveAge": "37", "skill": "", "workerLevel": ""}, {"name": "游胜乾", "code": "ZY1999", "type": "天诚佳业", "gender": "男", "age": "32", "edu": "12", "title": "", "political": "qz", "toWork": "", "joinUnit": "2015-11-24", "posStatus": "在岗", "project": "摩洛哥拉卡高速公路恩菲菲克桥及中段高铁下穿隧道工程项目经理部", "post": "商务法务部主管", "phone": "159****2858", "firstEdu": "10", "firstSchool": "四川航天职业技术学院", "firstMajor": "工程造价", "highSchool": "北京交通大学", "highMajor": "土木工程", "archiveAge": "32", "skill": "", "workerLevel": ""}, {"name": "李贵亮", "code": "00462211", "type": "职工", "gender": "男", "age": "34", "edu": "12", "title": "20", "political": "ybdy", "toWork": "2014-07-01", "joinUnit": "", "posStatus": "在岗", "project": "广州指挥部", "post": "", "phone": "151****3812", "firstEdu": "专科", "firstSchool": "湖南水利水电职业技术学院", "firstMajor": "水利工程", "highSchool": "长沙理工大学", "highMajor": "土木工程", "archiveAge": "34", "skill": "", "workerLevel": ""}, {"name": "张永虎", "code": "00241775", "type": "职工", "gender": "男", "age": "50", "edu": "12", "title": "21", "political": "dy", "toWork": "1999-07-01", "joinUnit": "", "posStatus": "在岗", "project": "广州火炉山隧道工程项目部", "post": "书记、经理", "phone": "188****2990", "firstEdu": "本科", "firstSchool": "西安矿业学院", "firstMajor": "采矿工程", "highSchool": "西安矿业学院", "highMajor": "采矿工程", "archiveAge": "49", "skill": "", "workerLevel": ""}, {"name": "李伟", "code": "00538815", "type": "职工", "gender": "男", "age": "35", "edu": "12", "title": "", "political": "qz", "toWork": "", "joinUnit": "2015-07-01", "posStatus": "在岗", "project": "三亚绕城高速", "post": "质检部副部长", "phone": "178****1022", "firstEdu": "12", "firstSchool": "兰州交通大学博文学院", "firstMajor": "土木工程", "highSchool": "兰州交通大学博文学院", "highMajor": "土木工程", "archiveAge": "34", "skill": "", "workerLevel": ""}, {"name": "陈虎", "code": "00243747", "type": "职工", "gender": "男", "age": "53", "edu": "3", "title": "19", "political": "dy", "toWork": "", "joinUnit": "1992-07-01", "posStatus": "在岗", "project": "三亚绕城高速", "post": "商务法务部主管", "phone": "185****0977", "firstEdu": "3", "firstSchool": "贵阳铁路成人中专学校", "firstMajor": "铁道工程", "highSchool": "贵阳铁路成人中专学校", "highMajor": "铁道工程", "archiveAge": "53", "skill": "", "workerLevel": ""}, {"name": "张波", "code": "00243398", "type": "职工", "gender": "男", "age": "40", "edu": "12", "title": "16", "political": "qz", "toWork": "", "joinUnit": "2009-07-01", "posStatus": "在岗", "project": "三亚绕城高速", "post": "物资部主管", "phone": "186****0986", "firstEdu": "10", "firstSchool": "湖南铁道职业技术学院", "firstMajor": "物流管理", "highSchool": "浙江工商大学", "highMajor": "行政管理", "archiveAge": "40", "skill": "", "workerLevel": ""}, {"name": "张志忠", "code": "ZY1806", "type": "天诚佳业", "gender": "男", "age": "32", "edu": "12", "title": "14", "political": "dy", "toWork": "2015-07-01", "joinUnit": "", "posStatus": "在岗", "project": "广州城市快捷路二期（东沙-石岗隧道）（土建3标）项目经理部", "post": "一级部员", "phone": "182****5394", "firstEdu": "专科", "firstSchool": "南昌工程学院", "firstMajor": "专科毕业", "highSchool": "赣南师范大学", "highMajor": "物流管理", "archiveAge": "32", "skill": "", "workerLevel": ""}, {"name": "李广", "code": "00242291", "type": "职工", "gender": "男", "age": "47", "edu": "10", "title": "20", "political": "dy", "toWork": "1998-09-01", "joinUnit": "", "posStatus": "在岗", "project": "广州城市快捷路二期（东沙-石岗隧道）（土建3标）项目经理部", "post": "试验室主任", "phone": "150****8130", "firstEdu": "中专", "firstSchool": "洛阳隧局技校", "firstMajor": "工程机械制造与维修", "highSchool": "重庆交通大学", "highMajor": "工程造价", "archiveAge": "46", "skill": "0", "workerLevel": "2"}, {"name": "王飞虎", "code": "00288463", "type": "职工", "gender": "男", "age": "39", "edu": "10", "title": "20", "political": "dy", "toWork": "2010-07-01", "joinUnit": "", "posStatus": "在岗", "project": "广州城市快捷路二期（东沙-石岗隧道）（土建3标）项目经理部", "post": "设备部部长", "phone": "176****0186", "firstEdu": "专科", "firstSchool": "兰州工业学院", "firstMajor": "机械制造与自动化", "highSchool": "兰州工业学院", "highMajor": "机械制造与自动化", "archiveAge": "39", "skill": "", "workerLevel": ""}, {"name": "蒲谦石", "code": "00429173", "type": "职工", "gender": "男", "age": "30", "edu": "12", "title": "19", "political": "qz", "toWork": "2019-07-07", "joinUnit": "", "posStatus": "在岗", "project": "广州城市快捷路二期（东沙-石岗隧道）（土建3标）项目经理部", "post": "二级部员", "phone": "155****2697", "firstEdu": "本科", "firstSchool": "吉首大学", "firstMajor": "土木工程", "highSchool": "吉首大学", "highMajor": "土木工程", "archiveAge": "29", "skill": "", "workerLevel": ""}, {"name": "杨荣学", "code": "00241243", "type": "职工", "gender": "男", "age": "60", "edu": "1", "title": "", "political": "qz", "toWork": "1995-05-01", "joinUnit": "", "posStatus": "待岗", "project": "广州城市快捷路二期（东沙-石岗隧道）（土建3标）项目经理部", "post": "治安保卫员（门卫）", "phone": "183****8288", "firstEdu": "初中", "firstSchool": "初中", "firstMajor": "初中", "highSchool": "初中", "highMajor": "初中", "archiveAge": "59", "skill": "20", "workerLevel": "4"}, {"name": "周春伶", "code": "ZY2494", "type": "天诚佳业", "gender": "女", "age": "33", "edu": "12", "title": "12", "political": "qz", "toWork": "2016-07-25", "joinUnit": "", "posStatus": "在岗", "project": "广州城市快捷路二期（东沙-石岗隧道）（土建3标）项目经理部", "post": "办公室主任", "phone": "150****0063", "firstEdu": "中专(职高)", "firstSchool": "中铁隧道集团中等专业学校", "firstMajor": "机电专业", "highSchool": "北京交通大学", "highMajor": "土木工程（铁道工程方向）", "archiveAge": "33", "skill": "", "workerLevel": ""}, {"name": "杜文明", "code": "00242834", "type": "职工", "gender": "男", "age": "43", "edu": "12", "title": "32", "political": "dy", "toWork": "2005-12-16", "joinUnit": "", "posStatus": "在岗", "project": "广州城市快捷路二期（东沙-石岗隧道）（土建3标）项目经理部", "post": "纪规员、工会工委主任、副经理", "phone": "135****9828", "firstEdu": "中专(职高)", "firstSchool": "河北商贸学校", "firstMajor": "会计学", "highSchool": "北京邮电大学", "highMajor": "会计学", "archiveAge": "43", "skill": "", "workerLevel": ""}, {"name": "张春林", "code": "00241778", "type": "职工", "gender": "男", "age": "55", "edu": "3", "title": "19", "political": "qz", "toWork": "1991-06-30", "joinUnit": "", "posStatus": "在岗", "project": "广州城市快捷路二期（东沙-石岗隧道）（土建3标）项目经理部", "post": "测量主任", "phone": "188****4730", "firstEdu": "中专", "firstSchool": "洛阳隧局技校", "firstMajor": "工程机械制造与维修", "highSchool": "渭南铁路工程学校", "highMajor": "铁道与桥梁工程", "archiveAge": "55", "skill": "", "workerLevel": ""}, {"name": "张宏钰", "code": "1818", "type": "天诚佳业", "gender": "男", "age": "32", "edu": "12", "title": "20", "political": "qz", "toWork": "2017-07-02", "joinUnit": "", "posStatus": "在岗", "project": "广州城市快捷路二期（东沙-石岗隧道）（土建3标）项目经理部", "post": "工程部副部长", "phone": "183****1109", "firstEdu": "本科", "firstSchool": "兰州交通大学博文学院", "firstMajor": "土木工程", "highSchool": "兰州交通大学博文学院", "highMajor": "土木工程", "archiveAge": "32", "skill": "", "workerLevel": ""}, {"name": "黄益钰", "code": "ZY1992", "type": "职工", "gender": "男", "age": "32", "edu": "10", "title": "20", "political": "qz", "toWork": "2016-07-01", "joinUnit": "", "posStatus": "在岗", "project": "广州城市快捷路二期（东沙-石岗隧道）（土建3标）项目经理部", "post": "一级部员", "phone": "156****2441", "firstEdu": "专科", "firstSchool": "广东交通职业技术学院", "firstMajor": "专科毕业", "highSchool": "广东交通职业技术学院", "highMajor": "城市轨道交通工程技术", "archiveAge": "32", "skill": "", "workerLevel": ""}, {"name": "田景辉", "code": "00242424", "type": "职工", "gender": "男", "age": "56", "edu": "1", "title": "", "political": "qz", "toWork": "1996-02-01", "joinUnit": "", "posStatus": "在岗", "project": "广州城市快捷路二期（东沙-石岗隧道）（土建3标）项目经理部", "post": "治安保卫员（门卫）", "phone": "153****2379", "firstEdu": "高中", "firstSchool": "高中", "firstMajor": "高中", "highSchool": "初中", "highMajor": "初中", "archiveAge": "56", "skill": "1", "workerLevel": "2"}], "total": 7338, "sczg": 4403, "tcjy": 2924}, "certs": [{"name": "唐伟", "code": "4101000107087", "work": "38", "organ": "郑州市公安局", "expire": "2031-07-08", "check": ""}, {"name": "蒋次锋", "code": "4101000107084", "work": "38", "organ": "郑州市公安局", "expire": "2031-07-08", "check": ""}, {"name": "黎创", "code": "4101000107086", "work": "38", "organ": "郑州市公安局", "expire": "2031-07-08", "check": ""}, {"name": "汪拴龙", "code": "4101000107083", "work": "38", "organ": "郑州市公安局", "expire": "2031-07-08", "check": ""}, {"name": "薛万超", "code": "4101000202685", "work": "38", "organ": "郑州市公安局", "expire": "2031-07-08", "check": ""}, {"name": "柯善强", "code": "4101000107085", "work": "38", "organ": "郑州市公安局", "expire": "2031-07-08", "check": ""}, {"name": "唐伟", "code": "511023197411187517", "work": "21", "organ": "郑州市市场监督管理局", "expire": "2029-06-01", "check": ""}, {"name": "何思杨", "code": "11", "work": "4", "organ": "11", "expire": "2026-12-24", "check": ""}, {"name": "李军", "code": "粤A012026008029", "work": "7", "organ": "广东省住房和城乡建设厅", "expire": "2026-06-07", "check": ""}, {"name": "李航", "code": "212", "work": "", "organ": "214", "expire": "2000-01-01", "check": ""}], "contracts": [{"code": "TC2770", "type": "1", "duration": "3.0", "name": "秦鲜", "begin": "2025-07-09", "end": "2028-07-09", "desc": ""}, {"code": "TC2781", "type": "1", "duration": "3.0", "name": "李百洋", "begin": "2025-07-09", "end": "2028-07-09", "desc": ""}, {"code": "TC2783", "type": "1", "duration": "3.0", "name": "李永天", "begin": "2025-07-09", "end": "2028-07-09", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "赵益博", "begin": "2026-02-01", "end": "2029-02-01", "desc": ""}, {"code": "TC2784", "type": "1", "duration": "3.0", "name": "刘芮成", "begin": "2025-07-09", "end": "2028-07-09", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "", "begin": "2025-09-01", "end": "2028-09-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "王豹", "begin": "2026-02-01", "end": "2029-02-01", "desc": ""}, {"code": "TC2548", "type": "1", "duration": "3.0", "name": "卢仕豪", "begin": "2025-07-08", "end": "2028-07-08", "desc": ""}, {"code": "TC2507", "type": "1", "duration": "3.0", "name": "刘旺", "begin": "2024-09-01", "end": "2027-09-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "刘罗刚", "begin": "2026-02-01", "end": "2029-02-01", "desc": ""}, {"code": "TC2573", "type": "1", "duration": "3.0", "name": "史雅桢", "begin": "2025-07-08", "end": "2028-07-08", "desc": ""}, {"code": "TC2307", "type": "1", "duration": "3.0", "name": "项秀秀", "begin": "2025-08-01", "end": "2028-08-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "李鹏", "begin": "2026-02-01", "end": "2029-02-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "兰沐春", "begin": "2025-11-01", "end": "2028-11-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "史耀华", "begin": "2025-10-01", "end": "2028-10-01", "desc": ""}, {"code": "", "type": "", "duration": "3.08", "name": "何李为", "begin": "2024-07-01", "end": "2027-07-31", "desc": ""}, {"code": "TC2209", "type": "1", "duration": "3.0", "name": "谭开建", "begin": "2025-07-01", "end": "2028-07-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "石久亮", "begin": "2025-11-01", "end": "2028-11-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "刘杰", "begin": "2025-10-01", "end": "2028-10-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "侯子龙", "begin": "2026-02-01", "end": "2029-02-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "白江宾", "begin": "2026-02-01", "end": "2029-02-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "宋鹏辉", "begin": "2025-10-01", "end": "2028-10-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "赖庆彬", "begin": "2026-02-01", "end": "2029-02-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "皮兵", "begin": "2025-10-01", "end": "2028-10-01", "desc": ""}, {"code": "TC2274", "type": "1", "duration": "3.0", "name": "周旗龙", "begin": "2025-07-01", "end": "2028-07-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "何威", "begin": "2026-02-01", "end": "2029-02-01", "desc": ""}, {"code": "TC2306", "type": "1", "duration": "3.0", "name": "宋娜", "begin": "2025-08-01", "end": "2028-08-01", "desc": ""}, {"code": "TC2628", "type": "1", "duration": "3.0", "name": "刘海波", "begin": "2025-07-01", "end": "2028-07-01", "desc": ""}, {"code": "TC2334", "type": "1", "duration": "3.0", "name": "蒲桂花", "begin": "2025-08-01", "end": "2028-08-01", "desc": ""}, {"code": "", "type": "1", "duration": "3.0", "name": "李世友", "begin": "2025-10-31", "end": "2028-10-31", "desc": ""}], "plans": [{"name": "测试6", "month": "2027-04", "object": "6", "purpose": "测试", "duration": "6h", "number": "16", "organizer": "测试单位", "place": "广州", "type": "自培"}, {"name": "测试5", "month": "2027-03", "object": "5", "purpose": "测试", "duration": "5h", "number": "15", "organizer": "测试单位", "place": "广州", "type": "自培"}, {"name": "测试4", "month": "2027-02", "object": "4", "purpose": "测试", "duration": "4h", "number": "14", "organizer": "测试单位", "place": "广州", "type": "自培"}, {"name": "测试3", "month": "2027-01", "object": "3", "purpose": "测试", "duration": "3h", "number": "13", "organizer": "测试单位", "place": "广州", "type": "自培"}, {"name": "测试2", "month": "2026-12", "object": "2", "purpose": "测试", "duration": "2h", "number": "12", "organizer": "测试单位", "place": "广州", "type": "自培"}, {"name": "临时用电培训", "month": "2026-12", "object": "长赣三分部电工", "purpose": "使电工、现场管理人员、作业人员熟悉施工现场临时用电规范，掌握临时用电布设、检查、维护流程。", "duration": "1天", "number": "10", "organizer": "三分部设备部", "place": "三分部会议室", "type": "自培"}, {"name": "施工管理标准化培训", "month": "2026-12", "object": "管理人员", "purpose": "施工管理", "duration": "2小时", "number": "10", "organizer": "项目部", "place": "项目部", "type": "自培"}, {"name": "测试", "month": "2026-11", "object": "测试", "purpose": "测试", "duration": "11", "number": "11", "organizer": "测试", "place": "测试", "type": "委培"}, {"name": "测试", "month": "2026-11", "object": "测试", "purpose": "测试", "duration": "22", "number": "11", "organizer": "测试", "place": "测试", "type": "委培"}, {"name": "测试", "month": "2026-11", "object": "1", "purpose": "测试", "duration": "1h", "number": "11", "organizer": "测试单位", "place": "广州", "type": "自培"}, {"name": "测试1", "month": "2026-11", "object": "1", "purpose": "测试", "duration": "1h", "number": "11", "organizer": "测试单位", "place": "广州", "type": "自培"}, {"name": "电焊作业培训", "month": "2026-11", "object": "长赣三分部电焊工", "purpose": "规范电焊动火作业行为，掌握电焊操作安全要点、防火防触电措施", "duration": "1天", "number": "20", "organizer": "三分部设备部", "place": "三分部会议室", "type": "自培"}, {"name": "《工程岗位责任清单化管理手册》专项培训", "month": "2026-11", "object": "项目全体员工", "purpose": "岗位责任清单培训", "duration": "1", "number": "33", "organizer": "重庆涪陵绕城西环二项目", "place": "项目部会议室", "type": "自培"}, {"name": "重庆涪陵绕城北环一项目岗位责任清单化培训资料", "month": "2026-11", "object": "全体职工", "purpose": "为深入贯彻落实集团公司安全生产“大提升”行动工作部署，纵深推进工程项目“五化”管理建设，压紧压实各层级岗位履职责任，全面提升岗位责任清单化管理落地质效，重庆涪陵绕城北环一项目按公司有关制度要求将工程项目岗位责任清单化培训纳入常态化培训体系，持续抓实全员学习教育。", "duration": "3小时", "number": "21", "organizer": "重庆涪陵绕城北环一项目", "place": "重庆涪陵绕城北环一项目会议室", "type": "自培"}, {"name": "起重吊装培训", "month": "2026-10", "object": "长赣三分部起重司机、信号司索工、安装工人", "purpose": "规范起重吊装作业行为，提升人员安全风险辨识能力，熟知吊装操作规程和 “十不吊” 要求", "duration": "1天", "number": "8", "organizer": "三分部设备部", "place": "三分部会议室", "type": "自培"}, {"name": "岗位责任清单化培训", "month": "2026-10", "object": "管理人员", "purpose": "岗位职责", "duration": "2小时", "number": "10", "organizer": "项目部", "place": "项目部", "type": "自培"}, {"name": "设备操作及维保人员培训", "month": "2026-09", "object": "长赣三分部设备操作及维保人员", "purpose": "熟悉设备操作及维保", "duration": "1天", "number": "47", "organizer": "三分部设备部", "place": "三分部会议室", "type": "自培"}, {"name": "设备管理培训班", "month": "2026-08", "object": "长赣设备管理人员", "purpose": "临时用电培训", "duration": "1天", "number": "4", "organizer": "三分部设备部", "place": "三分部会议室", "type": "自培"}], "selfs": [{"name": "三级安全教育培训、专项教育培训", "mode": "2", "begin": "2026-06-01", "end": "2026-06-30", "hours": 16, "numbers": {"结业": "166", "管理": "1", "技术": "", "工人": "165", "劳务": "0"}, "assess": "0,3,4", "content": "", "status": "已通过"}, {"name": "三级安全教育培训、专项教育培训", "mode": "2", "begin": "2026-05-01", "end": "2026-06-01", "hours": 9, "numbers": {"结业": "264", "管理": "4", "技术": "", "工人": "260", "劳务": "0"}, "assess": "0,3,4", "content": "", "status": "已通过"}, {"name": "三级安全教育培训、专项教育培训", "mode": "2", "begin": "2026-04-01", "end": "2026-05-01", "hours": 12, "numbers": {"结业": "366", "管理": "1", "技术": "", "工人": "365", "劳务": "0"}, "assess": "0,3,4", "content": "", "status": "已通过"}, {"name": "三级安全教育培训、专项教育培训", "mode": "2", "begin": "2026-03-01", "end": "2026-04-01", "hours": 25, "numbers": {"结业": "521", "管理": "43", "技术": "", "工人": "476", "劳务": "2"}, "assess": "0,4,2", "content": "", "status": "已通过"}, {"name": "2026年4月如意坊三级安全教育培训", "mode": "0", "begin": "2026-04-09", "end": "2026-05-05", "hours": 1, "numbers": {"结业": "18", "管理": "1", "技术": "", "工人": "17", "劳务": "0"}, "assess": "0", "content": "", "status": "待审核"}, {"name": "2026年3月如意坊三级安全教育培训", "mode": "0", "begin": "2026-03-07", "end": "2026-04-03", "hours": 1, "numbers": {"结业": "19", "管理": "1", "技术": "", "工人": "18", "劳务": "0"}, "assess": "0", "content": "", "status": "待审核"}, {"name": "2026年2月如意坊三级安全教育培训", "mode": "0", "begin": "2026-02-28", "end": "2026-03-06", "hours": 1, "numbers": {"结业": "3", "管理": "1", "技术": "", "工人": "2", "劳务": "0"}, "assess": "0", "content": "", "status": "待审核"}, {"name": "2026年1月如意坊三级安全教育培训", "mode": "0", "begin": "2026-01-15", "end": "2026-01-25", "hours": 1, "numbers": {"结业": "10", "管理": "1", "技术": "", "工人": "9", "劳务": "0"}, "assess": "0", "content": "", "status": "待审核"}, {"name": "起重吊装作业安全培训", "mode": "2", "begin": "2026-11-17", "end": "2026-11-18", "hours": 0, "numbers": {"结业": "7", "管理": "1", "技术": "", "工人": "6", "劳务": "0"}, "assess": "1,2", "content": "", "status": "已通过"}, {"name": "走马岭隧道超前地质预报", "mode": "2", "begin": "2026-11-19", "end": "2026-11-20", "hours": 1, "numbers": {"结业": "17", "管理": "2", "技术": "6", "工人": "9", "劳务": "0"}, "assess": "1,2", "content": "", "status": "已通过"}, {"name": "大体积混凝土施工", "mode": "2", "begin": "2026-10-18", "end": "2026-10-19", "hours": 1, "numbers": {"结业": "12", "管理": "1", "技术": "1", "工人": "10", "劳务": "0"}, "assess": "1,2", "content": "", "status": "已通过"}, {"name": "项目物资培训", "mode": "2", "begin": "2026-10-28", "end": "2026-10-29", "hours": 0, "numbers": {"结业": "3", "管理": "3", "技术": "", "工人": "0", "劳务": "0"}, "assess": "2,4", "content": "", "status": "已通过"}, {"name": "长赣铁路5标项目二分部一季度见习生培训班", "mode": "0", "begin": "2026-07-01", "end": "2026-09-30", "hours": 150, "numbers": {"结业": "1", "管理": "1", "技术": "", "工人": "0", "劳务": "0"}, "assess": "1,0,2", "content": "", "status": "已通过"}, {"name": "长赣铁路5标项目二分部一季度见习生培训班", "mode": "0", "begin": "2026-07-01", "end": "2026-09-30", "hours": 150, "numbers": {"结业": "1", "管理": "1", "技术": "", "工人": "0", "劳务": "0"}, "assess": "0,1,2", "content": "", "status": "已通过"}, {"name": "长赣铁路5标项目二分部一季度见习生培训班", "mode": "0", "begin": "2026-07-01", "end": "2026-09-30", "hours": 150, "numbers": {"结业": "1", "管理": "1", "技术": "", "工人": "0", "劳务": "0"}, "assess": "0,1,2", "content": "", "status": "已通过"}, {"name": "长赣铁路5标项目二分部一季度见习生培训班", "mode": "0", "begin": "2026-07-01", "end": "2026-09-30", "hours": 150, "numbers": {"结业": "1", "管理": "1", "技术": "", "工人": "0", "劳务": "0"}, "assess": "0,1,2", "content": "", "status": "已通过"}, {"name": "长赣铁路5标项目二分部一季度见习生培训班", "mode": "0", "begin": "2026-07-01", "end": "2026-09-30", "hours": 150, "numbers": {"结业": "1", "管理": "1", "技术": "", "工人": "0", "劳务": ""}, "assess": "2,0,1", "content": "", "status": "已通过"}, {"name": "特殊工种安全技术交底培训", "mode": "2", "begin": "2026-05-21", "end": "2026-06-20", "hours": 6, "numbers": {"结业": "37", "管理": "1", "技术": "", "工人": "36", "劳务": "0"}, "assess": "3,4", "content": "", "status": "已通过"}, {"name": "特殊工种安全技术交底培训", "mode": "2", "begin": "2026-04-21", "end": "2026-05-20", "hours": 6, "numbers": {"结业": "39", "管理": "1", "技术": "", "工人": "38", "劳务": "0"}, "assess": "3,4", "content": "", "status": "已通过"}, {"name": "《工程项目岗位责任清单化管理手册》专项培训", "mode": "2", "begin": "2026-11-22", "end": "2026-11-23", "hours": 0, "numbers": {"结业": "13", "管理": "13", "技术": "", "工人": "0", "劳务": "0"}, "assess": "0", "content": "", "status": "已通过"}, {"name": "特殊工种安全技术交底培训", "mode": "2", "begin": "2026-03-21", "end": "2026-04-20", "hours": 6, "numbers": {"结业": "52", "管理": "1", "技术": "", "工人": "51", "劳务": "0"}, "assess": "3,4", "content": "", "status": "已通过"}, {"name": "特殊工种安全技术交底培训", "mode": "2", "begin": "2026-02-24", "end": "2026-03-20", "hours": 6, "numbers": {"结业": "36", "管理": "1", "技术": "", "工人": "35", "劳务": "0"}, "assess": "3,4", "content": "", "status": "已通过"}, {"name": "宿舍管理制度、食品安全知识", "mode": "2", "begin": "2026-06-01", "end": "2026-06-30", "hours": 6, "numbers": {"结业": "74", "管理": "2", "技术": "", "工人": "72", "劳务": "0"}, "assess": "3,4", "content": "", "status": "已通过"}, {"name": "宿舍管理制度", "mode": "2", "begin": "2026-05-01", "end": "2026-05-31", "hours": 3, "numbers": {"结业": "53", "管理": "1", "技术": "", "工人": "52", "劳务": "0"}, "assess": "3,4", "content": "", "status": "已通过"}, {"name": "作业人员业余培训班和宿舍管理制度", "mode": "2", "begin": "2026-04-01", "end": "2026-04-30", "hours": 9, "numbers": {"结业": "103", "管理": "1", "技术": "", "工人": "102", "劳务": "0"}, "assess": "3,4", "content": "", "status": "已通过"}, {"name": "作业人员业余培训班和宿舍管理制度", "mode": "2", "begin": "2026-03-01", "end": "2026-03-31", "hours": 19, "numbers": {"结业": "211", "管理": "1", "技术": "", "工人": "210", "劳务": "0"}, "assess": "4,3", "content": "", "status": "已通过"}, {"name": "食品安全知识培训", "mode": "2", "begin": "2026-10-23", "end": "2026-10-24", "hours": 0, "numbers": {"结业": "4", "管理": "3", "技术": "", "工人": "", "劳务": "1"}, "assess": "4", "content": "", "status": "已通过"}, {"name": "司机安全驾驶培训", "mode": "2", "begin": "2026-11-26", "end": "2026-11-27", "hours": 0, "numbers": {"结业": "4", "管理": "4", "技术": "", "工人": "0", "劳务": "0"}, "assess": "4", "content": "", "status": "已通过"}, {"name": "应急安全教育培训", "mode": "2", "begin": "2026-03-10", "end": "2026-03-11", "hours": 1, "numbers": {"结业": "6", "管理": "", "技术": "1", "工人": "5", "劳务": "0"}, "assess": "0", "content": "", "status": "已通过"}, {"name": "消防教育培训", "mode": "2", "begin": "2026-11-09", "end": "2026-11-10", "hours": 1, "numbers": {"结业": "43", "管理": "1", "技术": "", "工人": "0", "劳务": "42"}, "assess": "2", "content": "", "status": "已通过"}, {"name": "环境保护教育培训", "mode": "2", "begin": "2026-09-14", "end": "2026-09-15", "hours": 1, "numbers": {"结业": "21", "管理": "1", "技术": "", "工人": "0", "劳务": "20"}, "assess": "2", "content": "", "status": "已通过"}, {"name": "车辆伤害安全教育培训", "mode": "2", "begin": "2026-08-17", "end": "2026-08-18", "hours": 1, "numbers": {"结业": "19", "管理": "1", "技术": "", "工人": "0", "劳务": "18"}, "assess": "2", "content": "", "status": "已通过"}, {"name": "高处作业安全教育培训", "mode": "2", "begin": "2026-06-15", "end": "2026-06-16", "hours": 1, "numbers": {"结业": "26", "管理": "1", "技术": "", "工人": "0", "劳务": "25"}, "assess": "2", "content": "", "status": "已通过"}, {"name": "防洪防汛安全教育培训", "mode": "2", "begin": "2026-05-11", "end": "2026-05-12", "hours": 1, "numbers": {"结业": "31", "管理": "1", "技术": "", "工人": "0", "劳务": "30"}, "assess": "2", "content": "", "status": "已通过"}, {"name": "消防安全教育", "mode": "2", "begin": "2026-04-13", "end": "2026-04-14", "hours": 1, "numbers": {"结业": "26", "管理": "1", "技术": "", "工人": "0", "劳务": "25"}, "assess": "2", "content": "", "status": "已通过"}, {"name": "爆破施工安全教育培训", "mode": "2", "begin": "2026-03-16", "end": "2026-03-17", "hours": 1, "numbers": {"结业": "17", "管理": "1", "技术": "", "工人": "0", "劳务": "16"}, "assess": "2", "content": "", "status": "已通过"}, {"name": "基坑开挖安全教育培训", "mode": "2", "begin": "2026-03-02", "end": "2026-03-03", "hours": 1, "numbers": {"结业": "43", "管理": "1", "技术": "", "工人": "0", "劳务": "42"}, "assess": "2", "content": "", "status": "已通过"}, {"name": "春节复工安全教育培训", "mode": "1", "begin": "2026-02-24", "end": "2026-02-28", "hours": 10, "numbers": {"结业": "351", "管理": "1", "技术": "", "工人": "350", "劳务": "0"}, "assess": "2", "content": "", "status": "已通过"}, {"name": "岁末年初安全教育培训", "mode": "2", "begin": "2026-02-05", "end": "2026-02-06", "hours": 1, "numbers": {"结业": "31", "管理": "1", "技术": "", "工人": "30", "劳务": "0"}, "assess": "2", "content": "", "status": "已通过"}, {"name": "学习股份公司年度安全质量环保会议精神", "mode": "2", "begin": "2026-01-11", "end": "2026-01-12", "hours": 1, "numbers": {"结业": "31", "管理": "1", "技术": "", "工人": "30", "劳务": "0"}, "assess": "2", "content": "", "status": "已通过"}], "deputes": [{"name": "特种种业（低压电工）培训班", "mode": "2", "begin": "2026-11-27", "end": "2026-11-28", "content": "特种种业（低压电工）换证考试", "unit": "韶关市创科安全技术培训有限公司", "owner": "叶琦", "status": "已通过"}, {"name": "2026年度土建安装专业造价工程师继续教育、八大员继续教育", "mode": "0", "begin": "2026-11-17", "end": "2026-12-04", "content": "2026年度土建安装专业造价工程师继续教育、八大员继续教育", "unit": "中国铁路经济规划研究院有限公司、中铁干部管理培训中心", "owner": "罗伟", "status": "已通过"}, {"name": "鲲鹏工程部长培训", "mode": "1", "begin": "2026-11-20", "end": "2026-11-30", "content": "工程部长培训", "unit": "集团公司人才发展研究院", "owner": "王奔", "status": "已通过"}, {"name": "中级注册安全工程师继续教育网络课程培训班（48学时）", "mode": "2", "begin": "2026-11-16", "end": "2026-11-30", "content": "中级注册安全工程师继续教育网络课程培训（48学时）", "unit": "广东省安全生产技术中心有限公司", "owner": "李学刚", "status": "已通过"}, {"name": "公路水运工程试验检测人员教育", "mode": "2", "begin": "2026-09-10", "end": "2026-11-29", "content": "公路水运工程试验检测相关课程", "unit": "交通运输部职业资格中心", "owner": "黎李", "status": "已通过"}, {"name": "中级注册安全工程师继续教育网络课程培训班（24学时", "mode": "2", "begin": "2026-09-30", "end": "2026-10-15", "content": "中级注册安全工程师继续教育网络课程培训（24学时）", "unit": "广东省安全生产技术中心有限公司", "owner": "李学刚", "status": "已通过"}, {"name": "“鲲鹏计划”项目产业工人（测量员、试验员）培训班（曾超）", "mode": "1", "begin": "2026-11-27", "end": "2026-12-03", "content": "主要培训了施工测量技术（基坑、路基、桥梁、山岭隧道、盾构、沉管），控制测量方法（平面、高程、联系测量），监控量测，测量新技术与设备，测量基础知识。进行了导线测量和RTK实操", "unit": "中铁隧道局集团有限公司", "owner": "纪晓辉", "status": "已通过"}, {"name": "2026年注册造价工程师继续教育培训班", "mode": "2", "begin": "2026-12-01", "end": "2026-12-02", "content": "2026年注册造价工程师继续教育", "unit": "中国铁路经济规划研究院有限公司", "owner": "李学刚", "status": "已通过"}, {"name": "鲲鹏工程部长培训", "mode": "1", "begin": "2026-11-20", "end": "2026-11-30", "content": "工程部长培训", "unit": "集团公司人才发展研究院", "owner": "王奔", "status": "已通过"}, {"name": "开展施工现场专业人员继续教育培训", "mode": "0", "begin": "2026-04-21", "end": "2026-06-30", "content": "施工现场专业人员继续教育培训", "unit": "广州市建设职业培训学校", "owner": "赵磊", "status": "已通过"}, {"name": "2026年党支部书记、党员培训班", "mode": "1", "begin": "2026-11-16", "end": "2026-11-20", "content": "习近平新时代中国特色社会主义思想、习近平总书记关于树立和践行正确政绩观的重要论述、党史教育、革命传统教育、党纪党规、意识形态、法治教育、保密工作、主题党日活动等。", "unit": "江西方志敏干部学院", "owner": "李晓生", "status": "已通过"}, {"name": "集团公司项目副经理培训课程开发工作", "mode": "1", "begin": "2026-11-09", "end": "2026-12-28", "content": "集团公司项目副经理培训课程开发工作", "unit": "集团公司人力资源部", "owner": "喻鲲鹏", "status": "已通过"}, {"name": "2026年注册造价工程师继续教育培训班", "mode": "1", "begin": "2026-12-03", "end": "2026-12-04", "content": "2026年注册造价工程师继续教育", "unit": "网上培训", "owner": "高聪", "status": "已通过"}, {"name": "课程编制", "mode": "1", "begin": "2026-07-20", "end": "2026-08-18", "content": "集团公司产业工人的（爆破工、工程机械维修工）培训课程编制", "unit": "集团公司人才发展研究院", "owner": "王毅辉", "status": "待审核"}, {"name": "2026年一级水利水电工程施工企业主要负责人、项目负责人和专职安全生产管理人员安全生产培训班", "mode": "0", "begin": "2026-10-10", "end": "2026-10-21", "content": "2026年一级水利水电工程施工企业主要负责人、项目负责人和专职安全生产管理人员安全生产培训", "unit": "武汉博晟安全技术股份有限公司", "owner": "李学刚", "status": "已通过"}, {"name": "施工现场专业人员继续教育（劳务员）", "mode": "0", "begin": "2026-08-20", "end": "2026-08-21", "content": "施工现场专业人员继续教育（劳务员）", "unit": "住房和城乡建设领域专业技术人员教育培训网", "owner": "陈竹青", "status": "已通过"}, {"name": "电工技能大赛赛前集中培训班", "mode": "0", "begin": "2024-08-08", "end": "2024-08-14", "content": "参加电工技能大赛赛前集中培训", "unit": "兰州铁路技师学院", "owner": "叶琦", "status": "已通过"}, {"name": "“中国中铁电工技能大赛”赛前集中培训", "mode": "1", "begin": "2024-08-08", "end": "2024-08-14", "content": "电工技能理论知识及实操技能", "unit": "兰州铁路技师学院", "owner": "彭琪", "status": "已通过"}, {"name": "工务专业营业线施工安全培训-1", "mode": "1", "begin": "2026-11-24", "end": "2026-11-27", "content": "工务专业营业线施工安全培训", "unit": "中国铁路成都局集团有限公司干部培训中心", "owner": "石文林", "status": "已通过"}, {"name": "交安取证培训班", "mode": "0", "begin": "2026-08-23", "end": "2026-08-24", "content": "交安取证培训", "unit": "广东溢达教育科技有限公司", "owner": "李学刚", "status": "已通过"}, {"name": "领军计划项目副经理教材编制", "mode": "1", "begin": "2026-11-09", "end": "2026-11-28", "content": "领军计划项目副经理教材编制", "unit": "集团公司人才院", "owner": "王毅辉", "status": "待审核"}, {"name": "施工现场专业人员培训班", "mode": "0", "begin": "2026-11-15", "end": "2026-11-25", "content": "施工现场专业人员培训", "unit": "广州市建设职业培训学校", "owner": "石文林", "status": "已通过"}, {"name": "造价师培训", "mode": "0", "begin": "2026-12-01", "end": "2026-12-30", "content": "年度继续教育培训", "unit": "中国铁路经济规划研究院有限公司", "owner": "尹国娟", "status": "已通过"}, {"name": "电工技能大赛赛前培训", "mode": "1", "begin": "2024-08-01", "end": "2024-08-20", "content": "电工技能大赛赛前培训", "unit": "兰州铁路技师学院", "owner": "王彪", "status": "已通过"}, {"name": "施工现场劳务员继续教育", "mode": "0", "begin": "2026-11-02", "end": "2026-11-27", "content": "施工现场劳务员继续教育", "unit": "住房和城乡建设领域专业技术人员培训网", "owner": "王彪", "status": "已通过"}, {"name": "中铁隧道局 2026 年“鲲鹏计划”项目 工程部长第 7 期培训班", "mode": "1", "begin": "2026-11-10", "end": "2026-11-20", "content": "中铁隧道局 2026 年“鲲鹏计划”项目 工程部长第 7 期培训班", "unit": "集团公司人力资源部", "owner": "喻鲲鹏", "status": "已通过"}, {"name": "集团公司“尖刀连”专项培训课程 开发工作", "mode": "1", "begin": "2026-10-20", "end": "2026-11-09", "content": "集团公司“尖刀连”专项培训课程开发工作", "unit": "中铁隧道局集团有限公司", "owner": "王波", "status": "已通过"}, {"name": "“鲲鹏计划”项目工程部长培训班（第六期）", "mode": "1", "begin": "2026-11-06", "end": "2026-11-12", "content": "“鲲鹏计划”项目工程部长培训", "unit": "崇太分院", "owner": "李学刚", "status": "已通过"}, {"name": "2026年全省公路工程施工企业主要负责人和安全生产管理人员新取证", "mode": "1", "begin": "2026-04-26", "end": "2026-04-27", "content": "安全生产法规、管理、技术", "unit": "广东溢达教育科技有限公司", "owner": "邓金成", "status": "已通过"}, {"name": "特种作业持证培训", "mode": "1", "begin": "2026-09-09", "end": "2026-09-10", "content": "特种作业持证培训", "unit": "云南汇安百年教育产业集团", "owner": "宋孝贺", "status": "已通过"}, {"name": "工务专业营业线施工安全培训班1", "mode": "1", "begin": "2026-11-24", "end": "2026-11-27", "content": "工务专业营业线施工安全培训", "unit": "中国铁路成都局集团有限公司干部培训中心", "owner": "石文林", "status": "已通过"}, {"name": "工务专业营业线施工安全培训", "mode": "1", "begin": "2026-11-24", "end": "2026-11-27", "content": "工务专业营业线施工安全培训", "unit": "中国铁路成都局集团有限公司干部培训中心", "owner": "石文林", "status": "已通过"}, {"name": "工务专业营业线施工安全培训", "mode": "1", "begin": "2026-11-24", "end": "2026-11-27", "content": "工务专业营业线施工安全培训", "unit": "中国铁路成都局集团有限公司干部培训中心", "owner": "石文林", "status": "已通过"}, {"name": "工务专业营业线施工安全培训班", "mode": "1", "begin": "2026-11-24", "end": "2026-11-27", "content": "工务专业营业线施工安全培训", "unit": "中国铁路成都局集团有限公司干部培训中心", "owner": "石文林", "status": "已通过"}, {"name": "工务专业营业线施工安全培训班", "mode": "1", "begin": "2026-11-24", "end": "2026-11-27", "content": "工务专业营业线施工安全培训", "unit": "中国铁路成都局集团有限公司干部培训中心", "owner": "石文林", "status": "已通过"}, {"name": "关于举办“鲲鹏计划”项目工程部长培训班的通知", "mode": "1", "begin": "2026-11-05", "end": "2026-11-12", "content": "为进一步发挥“鲲鹏计划”效能，驱动大培训体系向深向实，\n助力全员素质提升工程落地见效，为集团公司高质量发展提供坚\n实人才支撑，集团公司定于 2026 年 9 月 6 日-11 月 30 日期间在\n崇太分院、大瑞分院、CZ 分院举办项目工程部长培训班", "unit": "崇太分院", "owner": "宋金峰", "status": "已通过"}, {"name": "关于举办“鲲鹏计划”项目工程部长培训班第六期-朱江志", "mode": "1", "begin": "2026-11-05", "end": "2026-11-13", "content": "2026年关于举办“鲲鹏计划”项目工程部长培训班第六期", "unit": "中铁隧道局集团有限公司人力资源管理部、中铁隧道局集团有限公司人才发展研究院", "owner": "罗伟", "status": "已驳回"}, {"name": "安全 生产管理人员新取证考前辅导", "mode": "2", "begin": "2026-11-08", "end": "2026-11-09", "content": "公路工程施工企业安全生产管理人员\n新取证考前辅导", "unit": "广东溢达教育科技有限公司", "owner": "邹桥辉", "status": "已通过"}, {"name": "安全生产管理人员新取证培训", "mode": "2", "begin": "2026-11-08", "end": "2026-11-09", "content": "公路工程施工企业主要负责人和安全\n生产管理人员新取证考前辅导工", "unit": "广东溢达教育科技有限公司", "owner": "邹桥辉", "status": "待审核"}, {"name": "2026年施工现场专业人员继续教育", "mode": "0", "begin": "2026-08-01", "end": "2026-08-08", "content": "2026年度施工现场劳务员继续教育。", "unit": "中铁干部管理培训中心", "owner": "王彪", "status": "已通过"}], "evals": [{"score": "85.00", "grade": "1", "fee": 720.0, "remark": "合格"}, {"score": "100.00", "grade": "1", "fee": 400.0, "remark": "特种作业人员安全技术理论考试合格。"}, {"score": "", "grade": "1", "fee": 300.0, "remark": "合格"}, {"score": "", "grade": "1", "fee": 7599.82, "remark": "经过培训成绩合格，颁发工程部长培训合格证书。"}, {"score": "", "grade": "1", "fee": 2370.0, "remark": "成绩合格，获得证书。"}, {"score": "", "grade": "1", "fee": 720.0, "remark": "已完成继续教育培训"}, {"score": "", "grade": "1", "fee": 1185.0, "remark": "成绩合格，获得证书。"}, {"score": "93.00", "grade": "0", "fee": 2378.0, "remark": "获得优秀学员"}, {"score": "", "grade": "1", "fee": 200.0, "remark": "成绩合格，获得证书。"}, {"score": "", "grade": "1", "fee": 6441.0, "remark": "经过培训成绩合格，颁发工程部长培训合格证书。"}, {"score": "", "grade": "0", "fee": 480.0, "remark": "通过继续教育培训取证"}, {"score": "96.00", "grade": "0", "fee": 2302.0, "remark": "学习后，该同志结合岗位和井冈山红色资源开展党史教育，在观摩迎检及党建融合管理中能带头攻坚，学习成果已转化为现场行动，学习达到统一思想、推动工作的预期效果。"}, {"score": "", "grade": "1", "fee": 5662.0, "remark": "完成课程编制"}, {"score": "90.00", "grade": "1", "fee": 200.0, "remark": "已通过，成绩合格。"}, {"score": "", "grade": "1", "fee": 3000.0, "remark": "集团公司内训师"}, {"score": "92.46", "grade": "0", "fee": 3379.0, "remark": "优秀学员"}, {"score": "", "grade": "1", "fee": 700.0, "remark": "因临时人事调动，未取证"}, {"score": "", "grade": "1", "fee": 500.0, "remark": "成绩合格，获得证书。"}, {"score": "", "grade": "1", "fee": 300.0, "remark": "2024—2026年度继续教育证明"}, {"score": "100.00", "grade": "0", "fee": 2520.0, "remark": "贾文强合格"}, {"score": "90.00", "grade": "1", "fee": 4320.0, "remark": "合格。"}, {"score": "", "grade": "1", "fee": 1050.0, "remark": "合格"}, {"score": "", "grade": "1", "fee": 1050.0, "remark": "合格"}, {"score": "", "grade": "1", "fee": 1050.0, "remark": "合格"}, {"score": "", "grade": "1", "fee": 1050.0, "remark": "合格"}, {"score": "", "grade": "1", "fee": 1050.0, "remark": "合格"}, {"score": "", "grade": "1", "fee": 890.0, "remark": "成绩合格，获得证书。"}, {"score": "", "grade": "1", "fee": 2000.0, "remark": "获得集团公司领军计划项目副经理教材编制开发专家"}, {"score": "", "grade": "1", "fee": 184.47, "remark": "合格"}, {"score": "90.00", "grade": "0", "fee": 200.0, "remark": "已参加2026年工程造价从业人员继续教育，成绩合格。"}], "salaryMonths": [{"month": "2026年12", "count": 609, "amount": 285176.12}, {"month": "2026年11", "count": 608, "amount": 26359148.56}, {"month": "2026年10", "count": 544, "amount": 136028.0}, {"month": "2026年09", "count": 544, "amount": 3233600.08}, {"month": "2026年08", "count": 544, "amount": 0.0}, {"month": "2026年07", "count": 541, "amount": 0.0}, {"month": "2026年06", "count": 505, "amount": 0.0}, {"month": "2026年05", "count": 508, "amount": 0.0}, {"month": "2026年04", "count": 508, "amount": 0.0}, {"month": "2026年03", "count": 493, "amount": 263926.05}, {"month": "2026年02", "count": 492, "amount": 263926.05}, {"month": "2026年01", "count": 492, "amount": 57098.08}], "salaries": [{"month": "2026年12", "project": "集团公司本部助勤", "amount": 38900.0, "voucher": "", "status": "已上传"}, {"month": "2026年12", "project": "宁武项目部", "amount": 34890.0, "voucher": "", "status": "已上传"}, {"month": "2026年12", "project": "兴泉铁路一分部", "amount": 34890.0, "voucher": "", "status": "已上传"}, {"month": "2026年12", "project": "怀邵衡拌合站", "amount": 33896.0, "voucher": "2日本", "status": "已发放"}, {"month": "2026年12", "project": "青海川口至大河家项目部", "amount": 33890.0, "voucher": "", "status": "已上传"}, {"month": "2026年12", "project": "深圳罗沙路－延芳路立交改造工程项目经理部", "amount": 33890.0, "voucher": "", "status": "已上传"}, {"month": "2026年12", "project": "怀邵衡铁路3标项目部", "amount": 33890.0, "voucher": "", "status": "已上传"}, {"month": "2026年12", "project": "公司总部（收尾管理办公室）", "amount": 33890.0, "voucher": "", "status": "已上传"}, {"month": "2026年12", "project": "太焦铁路TJSG-I标项目部", "amount": 6010.0, "voucher": "", "status": "已上传"}, {"month": "2026年12", "project": "市政一分公司（南沙庆盛枢纽科创教育核心区工程项目部）", "amount": 1000.12, "voucher": "", "status": "已上传"}, {"month": "2026年12", "project": "迪拜战略污水隧道项目经理部指挥部", "amount": 20.0, "voucher": "", "status": "已发放"}, {"month": "2026年12", "project": "隧道七公司（广州外绕项目二分部）", "amount": 10.0, "voucher": "", "status": "已发放"}, {"month": "2026年12", "project": "信息化公司", "amount": 0.0, "voucher": "", "status": "已上传"}, {"month": "2026年12", "project": "怀邵衡铁路项目部混凝土分部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "常州公司", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "广州外绕铁路一分部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "昆明大树营项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "湄渝高速公路A1标项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "造价咨询分公司", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "湖州PPP一标项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "广州铁路枢纽东北货车外绕线站前工程WRSG2标项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "广州外绕一分部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "广州沙河涌越秀段（跨区）西支涌清污分流项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "广州机场高速改扩建2标项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "长赣财务中心", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "南沙庆盛枢纽科创教育核心区工程项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "集团粤港澳大湾区指挥部助勤", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "中铁隧道集团三处有限公司", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "事务管理乐昌分中心", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "杭州地铁项目", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "东莞2307标项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "无锡二号线14标项目", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "天津公司（天津地铁5、6号线项目部）", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "成兰铁路工程指挥部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "成兰铁路工程指挥部二项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "成兰铁路工程指挥部三项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "成兰铁路工程指挥部四项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "成兰铁路工程指挥部五项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "成兰铁路工程指挥部一项目部", "amount": 0.0, "voucher": "", "status": "未上传"}, {"month": "2026年12", "project": "天津公司（大连203项目部）", "amount": 0.0, "voucher": "", "status": "未上传"}], "salaryCurrent": "2026年12", "salaryStat": {"已上传": 39, "未上传": 8737, "已发放": 12}, "warns": [{"type": "薪酬预警", "content": "项目名称[汕头市苏埃通道工程项目经理部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[商务管理中心],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[深圳地铁运营线路土建结构病害整治与应急抢修项目经理部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[市政一分公司（2020年排水管网大中修及管网类技改项目维修（白云区、越秀区、荔湾区）项目经理部）],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[涪陵西、北环建设工程前期工作组],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[灵山岛尖便民服务二期项目],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[重庆涪陵绕城北环项目经理部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[广州地铁7号线二期项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[雄忻高铁2标项目部二工区],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[营销管理中心],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "退休预警", "content": "员工姓名[王享君]即将退休", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[无锡地铁3号线4标项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[华西指挥部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[成兰业主公司助勤人员],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[测量试验分公司],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[鹰潭320国道华盛明珠地块雨水涵工程设计施工总承包项目经理部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[重庆五号线5101标项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[南沙指挥部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[怀邵衡项目],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[运营维护一分公司],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[广州轨道交通一分公司],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[广州地铁7号线二期项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[南昌应急抢险项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[成渝中线项目二工区],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[韶关芙蓉山隧道项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[航城街道建德路（宝源路－宝安大道）新建工程项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[三亚机场互通连接线项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[广州石门堂山隧道工程项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[南沙指挥部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[深圳前海深隧1标项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[隧道十二公司（黔张常二分部）],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[（停用2）],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[郴州桂东产业园项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[天津公司],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[灵山岛尖便民服务二期项目],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[山岭隧道TBM施工工作小组],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[公司总部（项目管理督导组）],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[实业管理公司],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[成本效能监察组],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[集团公司华中指助勤],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[无锡公司],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[公司总部（审计工作专班）],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[金华分公司],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[杭州省府路地下人行通道工程项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[大直径、泥水盾构工作组],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[佛山市顺德区金沙隧道工程项目经理部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[常州地铁2号线5标项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[南昌4号线2标项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[张吉怀铁路4标一分部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[重庆环线冉家坝项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[南昌裘家洲项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[深圳22号线区间联络线项目],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[广东阳江核电排水隧洞项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[集团公司（南沙基地建设项目部）],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[南沙大岗先进制造业基地项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[根玉路（南环大道－玉环路）改造工程施工2标项目经理部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[大瑞铁路项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[公司总部（投资管理部）],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[南昌公司],上传状态[未上传]", "read": false, "time": "2026-12-01"}, {"type": "薪酬预警", "content": "项目名称[南沙珠江街2020年容貌示范社区创建提升项目部],上传状态[未上传]", "read": false, "time": "2026-12-01"}], "warnStat": [{"type": "合同预警", "count": 101165}, {"type": "薪酬预警", "count": 75177}, {"type": "退休预警", "count": 6133}, {"type": "特种作业证书预警", "count": 5077}, {"type": "注册or岗位预警证书预警", "count": 4984}], "meta": {"db": "mirror_railway", "generated": "2026-12-11 20:00", "tables": 87, "note": "数据取自生产库只读账号，已脱敏"}};
+let DATA = FALLBACK_DATA;
+const $=id=>document.getElementById(id);
+const app=$('app'), tabbar=$('tabbar'), loginPage=$('loginPage');
+// ===== 登录态管理 =====
+const TOKEN_KEY='hrMobileToken';
+// 后端 API 地址：与后端同源部署时留空；静态托管（GitHub Pages / CRTg / 独立域名）时
+// 在 <head> 里填 <meta name="api-base" content="https://你的后端域名"> 即可，无需改代码
+const API_BASE=((document.querySelector('meta[name="api-base"]')||{}).content||window.__API_BASE__||'').replace(/\/+$/,'');
+const apiURL=p=>API_BASE+p;
+const getToken=()=>localStorage.getItem(TOKEN_KEY)||'';
+const setToken=t=>localStorage.setItem(TOKEN_KEY,t);
+const clearToken=()=>localStorage.removeItem(TOKEN_KEY);
+let currentUser=null;
+function showLogin(){clearToken();currentUser=null;loginPage.classList.remove('hidden');tabbar.classList.add('hidden');app.innerHTML=''}
+function hideLogin(){loginPage.classList.add('hidden');tabbar.classList.remove('hidden')}
+function authHeaders(){const t=getToken();return t?{'Authorization':'Bearer '+t}:{}}
+const ICON={
+  todo:'<path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-4"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/>',
+  staff:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/>',
+  train:'<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1 2.7 3 6 3s6-2 6-3v-5"/>',
+  salary:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  notice:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/>'
+};
+const svg=(p,c='')=>`<svg viewBox="0 0 24 24" class="${c}" stroke="currentColor">${p}</svg>`;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtMoney=n=>'¥'+Number(n||0).toLocaleString('zh-CN');
+const colorOf=s=>({'职工':'','在岗':'','已上传':'g','已发放':'g','已通过':'g','已完成':'g','有效':'g','未上传':'o','待审核':'o','待开始':'o','即将到期':'o','进行中':'b','已过期':'r','驳回':'r','已驳回':'r'})[s]||'gray';
+
+let state={tab:'todo',view:null,staffFilter:'全部',staffQ:'',trainFilter:'全部',trainQ:'',warnFilter:'全部',salaryIdx:0};
+const viewStack=[];
+
+function tag(t,c){return `<span class="tag ${c||colorOf(t)}">${esc(t)}</span>`}
+function chipRow(items,active,key){return `<div class="chips">${items.map(x=>`<span class="chip ${x===active?'on':''}" data-key="${key}" data-val="${esc(x)}">${esc(x)}</span>`).join('')}</div>`}
+function hero(title,sub,ph){return `<div class="hero"><div class="r1"><div><h1>${title}</h1><div class="sub">${sub}</div></div><div class="avatar">👤</div></div>${ph?`<div class="search">${svg(ICON.search)}<input id="q" placeholder="${ph}" value="${esc(state[keyOf(ph)]||'')}"></div>`:''}</div>`}
+function keyOf(ph){return ph.includes('员工')||ph.includes('工号')?'staffQ':(ph.includes('培训')?'trainQ':'')}
+
+/* ---------- 待办 ---------- */
+function pageTodo(){
+  const total=DATA.todo.total.toLocaleString();
+  const items=DATA.todo.types.map((t,i)=>{
+    const colors=['b-blue','b-blue','b-green','b-cyan','b-cyan','b-blue','b-green','b-green','b-yellow','b-orange'];
+    const icons=[
+      '<circle cx="12" cy="8" r="6"/><path d="M8.5 13L7 22l5-3 5 3-1.5-9"/>',
+      '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8l3 3-3 3M22 11H14"/>',
+      '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a1 1 0 0 1 1.4 1.4L17 12.5l2.9 2.9"/><path d="M4 20l4-1 10-10"/>',
+      '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 12 0v2"/><path d="M18 8h4m-2-2v4"/>',
+      '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M14 12l2 2 4-4"/>',
+      '<path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-4"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/>',
+      '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
+      '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+      '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 11h.01M15 11h.01"/>',
+      '<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>'];
+    return `<div class="todo-item" data-todo="${esc(t.name)}"><div class="ic ${colors[i]}">${svg(icons[i])}</div><div><div class="tt">${esc(t.name)}</div><div class="cnt ${t.count?'':'none'}">${t.count?'待处理：'+t.count.toLocaleString():'—'}</div></div></div>`;
+  }).join('');
+  const recent=DATA.todo.recent.slice(0,4).map(r=>`
+    <div class="row"><div class="av o">${esc(r.subject.slice(0,1))}</div><div class="info"><div class="t">${esc(r.subject)}</div><div class="s">${esc(r.by)} · ${esc(r.time)}</div></div>${svg(ICON.search,'chev')}</div>`).join('');
+  const u=DATA.meta&&DATA.meta.user?DATA.meta.user:null;
+  const userBar=u?`<div class="userbar"><div class="ub-av">${esc((u.name||'用').slice(0,1))}</div><div class="ub-meta"><div class="ub-n">${esc(u.name)} · ${esc(u.scopeLabel||'')}</div><div class="ub-r">${esc(u.account)}${u.roles&&u.roles.length?' · '+esc(u.roles.slice(0,2).join('/')):''}</div></div><span class="ub-out" data-logout>退出</span></div>`:'';
+  return `${userBar}<div class="todo-head"><div class="t">待办</div><div class="sum">今日待处理<br><b>${total}</b> 项</div></div>
+  <div class="todo-grid">${items}</div>
+  <div class="sec"><div class="sec-h"><h3>最近待办</h3><span class="more">全部 ›</span></div><div class="card">${recent}</div></div>
+  ${footNote()}`;
+}
+function pageTodoList(name){
+  const all=DATA.todo.recent.filter(r=>{
+    const k={'自培':['自培'],'委培':['委培'],'特种作业证书':['证书'],'人员基本信息变动':['基础信息'],'职称评定':['职称'],'人员调动':['调动'],'退休人员申请':['退休'],'项目人员需求':['需求'],'技能鉴定':['技能'],'见习生定职':['定职']}[name]||[];
+    return k.length?k.some(x=>r.subject.includes(x)):true;
+  });
+  const list=(all.length?all:DATA.todo.recent.slice(0,10)).map(r=>`
+    <div class="row"><div class="av">${esc(r.subject.slice(0,1))}</div><div class="info"><div class="t" style="line-height:1.5">${esc(r.subject)}</div><div class="s">${esc(r.by)} · ${esc(r.time)} · ${esc(r.type)}</div></div></div>`).join('');
+  return navbar(name,'待处理列表')+`<div class="stats">${stat(name==='特种作业证书'?DATA.todo.types[9].count:(DATA.todo.realCats[name.replace('人员基本信息变动','人员基本信息变动')]||all.length),'待处理','该类型待办事项')}${stat(all.length||12,'当前显示','最近记录')}</div>
+  <div class="sec"><div class="sec-h"><h3>待办明细</h3></div><div class="card">${list}</div></div>
+  <div class="perm">ℹ️ 本页仅展示待办事项，供查看与核对，不提供审批操作。</div>${footNote()}`;
+}
+
+/* ---------- 人员 ---------- */
+function pageStaff(){
+  const list=filteredStaff();
+  const rows=list.slice(0,50).map((s,i)=>`
+    <div class="row" data-staff="${i}"><div class="av ${['','g','o','p'][i%4]}">${esc(s.name.slice(0,1))}</div>
+      <div class="info"><div class="t">${esc(s.name)} ${tag(s.type)}</div><div class="s">${esc(s.project)} · ${esc(s.post)} · ${esc(s.code)}</div></div>${svg(ICON.search,'chev')}</div>`).join('');
+  return hero('人员','在职员工 '+DATA.staff.total.toLocaleString()+' 人','多关键字搜索姓名 / 工号 / 部门')+
+    chipRow(['全部','职工','天诚佳业',...[new Set(DATA.staff.list.map(s=>s.project)).size>0?[]:[]]],state.staffFilter,'staffFilter')+
+    `<div class="sec" style="padding-top:6px"><div class="card">${rows||'<div class="empty">未找到匹配员工</div>'}</div></div>${footNote()}`;
+}
+function filteredStaff(){
+  const q=state.staffQ.trim().toLowerCase();
+  return DATA.staff.list.filter(s=>{
+    const okT=state.staffFilter==='全部'||s.type===state.staffFilter;
+    const okQ=!q||[s.name,s.code,s.project,s.post,s.type].some(v=>String(v||'').toLowerCase().includes(q));
+    return okT&&okQ;
+  });
+}
+function pageStaffDetail(idx){
+  const s=DATA.staff.list[idx];if(!s)return navbar('员工档案')+'<div class="empty">无数据</div>';
+  const prof=`<div class="profile"><div class="pa"><div class="bigav">${esc(s.name.slice(0,1))}</div><div><div class="pn">${esc(s.name)}</div><div class="pr">${esc(s.post)} · ${esc(s.project)} · 工号 ${esc(s.code)}</div><div class="ptags">${tag(s.type)}${tag(s.posStatus)}</div></div></div></div>`;
+  const tabs=['基本信息','学历职称','证书','培训','合同','档案附件'];
+  const t=state.detailTab||'基本信息';
+  const tabbarHtml=`<div class="ptabs">${tabs.map(x=>`<div class="pt ${x===t?'on':''}" data-dtab="${x}">${x}</div>`).join('')}</div>`;
+  return navbar('员工档案',esc(s.code))+prof+tabbarHtml+detailTab(s,t);
+}
+function detailTab(s,t){
+  if(t==='基本信息')return `<div class="info-card">
+    ${frow('员工编号',s.code)}${frow('姓名',s.name)}${frow('员工类型',s.type)}${frow('性别',s.gender)}
+    ${frow('年龄',s.age)}${frow('身份证号',esc(s.code+'').slice(0,2)+'********'+'****')}
+    ${frow('联系电话',s.phone||'—')}${frow('最高学历',s.edu)}${frow('专业技术职务',s.title||'—')}
+    ${frow('政治面貌',s.political||'—')}${frow('参加工作时间',s.toWork)}${frow('到本单位时间',s.joinUnit)}
+    ${frow('所在项目',s.project)}${frow('岗位',s.post)}${frow('岗位状态',tag(s.posStatus))}</div>${footNote()}`;
+  if(t==='学历职称')return `<div class="info-card">
+    ${frow('第一学历',s.firstEdu||'—')}${frow('第一学历毕业院校',s.firstSchool||'—')}${frow('第一学历专业',s.firstMajor||'—')}
+    ${frow('最高学历',s.edu||'—')}${frow('最高学历毕业院校',s.highSchool||'—')}${frow('最高学历专业',s.highMajor||'—')}
+    ${frow('专业技术职务',s.title||'—')}${frow('技能鉴定工种',s.skill||'—')}${frow('工人技术等级',s.workerLevel||'—')}</div>${footNote()}`;
+  if(t==='证书'){
+    const cs=DATA.certs.filter(c=>c.name===s.name).slice(0,8);
+    const list=(cs.length?cs:DATA.certs.slice(0,5)).map(c=>`<div class="item"><div class="it1"><span class="in">${esc(c.work||'岗位证书')}</span>${tag(c.expire&&isExpired(c.expire)?'已过期':'有效')}</div>
+      <div class="i2">证书编号：${esc(c.code||'—')}<br>发证机关：${esc(c.organ||'—')}<br>有效期至：<b>${esc(c.expire||'—')}</b> · 核验：${esc(c.check||'—')}</div></div>`).join('');
+    return `<div class="sec" style="padding-top:14px"><div class="sec-h"><h3>证书台账（含特种作业）</h3><span class="more">${cs.length||DATA.certs.length} 本</span></div>${list}</div>${footNote()}`;
+  }
+  if(t==='培训'){
+    const list=DATA.selfs.slice(0,5).map(c=>`<div class="item"><div class="it1"><span class="in">${esc(c.name)}</span>${tag(c.status)}</div>
+      <div class="i2">培训形式：${esc(c.mode)} · 课时：<b>${c.hours}</b><br>时间：${esc(c.begin)} ~ ${esc(c.end)}<br>考核方式：${esc(c.assess||'—')}</div></div>`).join('');
+    return `<div class="sec" style="padding-top:14px"><div class="sec-h"><h3>参与培训记录</h3></div>${list}</div>${footNote()}`;
+  }
+  if(t==='合同'){
+    const cs=DATA.contracts.filter(c=>c.name===s.name).slice(0,6);
+    const list=(cs.length?cs:DATA.contracts.slice(0,4)).map(c=>`<div class="item"><div class="it1"><span class="in">${esc(c.type||'劳动合同')}</span>${tag('在册')}</div>
+      <div class="i2">合同编号：${esc(c.code||'—')}<br>类别：${esc(c.type||'—')} · 年限：${esc(c.duration||'—')}<br>起止：<b>${esc(c.begin)} ~ ${esc(c.end)}</b></div></div>`).join('');
+    return `<div class="sec" style="padding-top:14px"><div class="sec-h"><h3>历次劳动合同</h3></div>${list}</div>${footNote()}`;
+  }
+  if(t==='档案附件'){
+    const atts=s.attachments||[];
+    const photo=s.photo||'';
+    const photoHtml=photo?`<div class="atv-photo"><div class="frame" data-pv="${esc(photo)}" data-pvt="${esc(s.name)} · 证件照" data-pvtype="img"><img src="${esc(photo)}" alt="证件照" onerror="this.parentNode.innerHTML='<div style=&quot;padding:56px 0;text-align:center;color:#94A3B8;font-size:11px&quot;>照片暂不可用</div>'"></div><div class="cap">证件照 · 点击查看大图</div></div>`:'';
+    const ficoCls=ext=>['pdf'].includes(ext)?'pdf':['jpg','jpeg','png','gif','bmp','webp'].includes(ext)?'img':['doc','docx'].includes(ext)?'doc':['zip','rar','7z'].includes(ext)?'zip':'other';
+    const listHtml=atts.length?atts.map((a,i)=>`<div class="atv-item" data-pv="${esc(a.preview)}" data-pvt="${esc(a.name)}" data-pvtype="file" data-pvopen="${esc(a.url)}">
+      <div class="fico ${ficoCls(a.ext)}">${esc((a.ext||'FILE').slice(0,4).toUpperCase())}</div>
+      <div class="atv-meta"><div class="n">${esc(a.name)}</div><div class="d">${esc(a.size)} · ${esc(a.time)}</div></div>
+      <div class="atv-go">预览 ›</div></div>`).join('')
+      :`<div class="empty" style="padding:24px">暂无档案附件</div>`;
+    return `${photoHtml}<div class="atv-list"><div class="sec-h"><h3>档案附件</h3><span class="more">${atts.length} 份</span></div>${listHtml}
+      <div class="perm" style="margin-top:12px"><span>🔒 附件为只读预览，来源于员工人事档案；图片/PDF 通过在线预览服务打开，不提供下载与修改。</span></div></div>${footNote()}`;
+  }
+  return '';
+}
+function frow(k,v){return `<div class="frow"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`}
+function isExpired(d){if(!d)return false;const t=new Date(d.replace(/年/g,'-').replace(/月/g,'-'));return t<new Date()}
+
+/* ---------- 培训 ---------- */
+function pageTrain(){
+  const q=state.trainQ.trim().toLowerCase();
+  const all=[...DATA.selfs.map(x=>({...x,_k:'自培'})),...DATA.deputes.map(x=>({...x,_k:'委培'})),...DATA.plans.map(x=>({...x,_k:'培训计划',begin:x.month,end:'',hours:x.duration}))];
+  const list=all.filter(x=>(state.trainFilter==='全部'||x._k===state.trainFilter)&&(!q||String(x.name).toLowerCase().includes(q))).slice(0,40);
+  const cards=list.map((c,i)=>`<div class="tcard" data-train="${all.indexOf(c)}"><div class="tt"><span>${esc(c.name||'未命名培训')}</span>${tag(c.status||'—')}</div>
+    <div class="tm"><span><b>类型</b> ${esc(c._k)}</span><span><b>时间</b> ${esc(c.begin||'—')}${c.end?' ~ '+esc(c.end):''}</span>${c.hours?`<span><b>学时</b> ${c.hours}</span>`:''}</div>
+    ${c.unit?`<div style="font-size:11px;color:var(--muted)">培训单位：${esc(c.unit)}</div>`:''}</div>`).join('');
+  return hero('培训','本年累计 '+DATA.selfs.length+' 期自培 · '+DATA.deputes.length+' 期委培','搜索培训名称')+
+    chipRow(['全部','培训计划','自培','委培','效果评估'],state.trainFilter,'trainFilter')+
+    `<div class="sec" style="padding-top:8px">${cards||'<div class="empty">未找到匹配培训</div>'}</div>${footNote()}`;
+}
+function pageTrainDetail(kind,idx){
+  let c;
+  if(kind==='自培')c=DATA.selfs[idx];
+  else if(kind==='委培')c=DATA.deputes[idx];
+  else if(kind==='培训计划')c=DATA.plans[idx];
+  else c=DATA.evals[idx];
+  if(!c)return navbar('培训详情')+'<div class="empty">无数据</div>';
+  let body='';
+  if(kind==='自培')body=`<div class="item"><div class="it1"><span class="in">${esc(c.name)}</span>${tag(c.status)}</div><div class="i2">
+    培训形式：${esc(c.mode)}<br>起止时间：<b>${esc(c.begin)} ~ ${esc(c.end)}</b><br>总课时：<b>${c.hours}</b><br>
+    结业/管理/技术/工人/劳务：<b>${c.numbers['结业']}/${c.numbers['管理']}/${c.numbers['技术']}/${c.numbers['工人']}/${c.numbers['劳务']}</b><br>
+    考核方式：${esc(c.assess||'—')}<br>培训内容：${esc(c.content||'—')}</div></div>`;
+  else if(kind==='委培')body=`<div class="item"><div class="it1"><span class="in">${esc(c.name)}</span>${tag(c.status)}</div><div class="i2">
+    培训形式：${esc(c.mode)}<br>起止时间：<b>${esc(c.begin)} ~ ${esc(c.end)}</b><br>培训内容：${esc(c.content||'—')}<br>
+    培训单位：${esc(c.unit||'—')}<br>负责人：${esc(c.owner||'—')}</div></div>`;
+  else if(kind==='培训计划')body=`<div class="item"><div class="it1"><span class="in">${esc(c.name)}</span>${tag(c.type)}</div><div class="i2">
+    计划年月：<b>${esc(c.month)}</b><br>培训对象：${esc(c.object||'—')}<br>培训目的：${esc(c.purpose||'—')}<br>
+    培训时长：${esc(c.duration)} 次 · 人数：<b>${esc(c.number)}</b><br>主办单位：${esc(c.organizer||'—')}<br>地点：${esc(c.place||'—')}</div></div>`;
+  else body=`<div class="item"><div class="it1"><span class="in">培训效果与费用</span>${tag(c.grade||'—')}</div><div class="i2">
+    培训成绩：<b>${esc(c.score||'—')}</b><br>评估等级：${esc(c.grade||'—')}<br>费用合计：<b>${fmtMoney(c.fee)}</b><br>备注：${esc(c.remark||'—')}</div></div>`;
+  return navbar('培训详情',esc(c._k||kind))+`<div class="sec" style="padding-top:14px">${body}</div>${footNote()}`;
+}
+
+/* ---------- 薪酬 ---------- */
+function pageSalary(){
+  const m=DATA.salaryMonths[state.salaryIdx]||{month:'—',count:0,amount:0};
+  const list=DATA.salaries.map(s=>`<div class="row"><div class="av ${s.status==='已上传'?'g':(s.status==='未上传'?'o':'')}">${esc(s.project.slice(0,1))}</div>
+    <div class="info"><div class="t">${esc(s.project)} ${tag(s.status)}</div><div class="s">${s.voucher?'凭证号 '+esc(s.voucher):'尚未上传凭证'}</div></div>
+    <div class="rv money">${s.amount?fmtMoney(s.amount):'—'}</div></div>`).join('');
+  const un=DATA.salaryStat['未上传']||0;
+  return hero('薪酬','项目工资支付书台账',null)+
+    `<div class="monthbar"><span class="arw" data-month="-1">‹</span>${esc(m.month)}<span class="arw" data-month="1">›</span></div>
+    <div class="stats">${stat(fmtMoney(m.amount),'本月发放总额','项目数 '+m.count)}${stat(String(un),'未上报项目','需及时上传')}</div>
+    <div class="sec"><div class="sec-h"><h3>项目工资支付书</h3><span class="more">明细 ›</span></div><div class="card">${list||'<div class="empty">暂无数据</div>'}</div></div>
+    <div class="perm">🔒 薪酬数据含敏感字段，按角色权限控制可见；本页仅为只读查看。</div>${footNote()}`;
+}
+
+/* ---------- 通知 ---------- */
+function pageNotice(){
+  const q='';// 通知无搜索
+  let list=DATA.warns;
+  if(state.warnFilter!=='全部'){
+    const map={'预警':['预警'],'通知':[]};
+    list=DATA.warns.filter(w=>w.type.includes(state.warnFilter));
+  }
+  const icons={
+    '合同预警':['b-blue','<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>'],
+    '薪酬预警':['b-green','<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>'],
+    '退休预警':['b-purple','<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>'],
+    '特种作业证书预警':['b-orange','<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>'],
+    '注册or岗位预警证书预警':['b-yellow','<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>']
+  };
+  const rows=list.map((w,i)=>{
+    const ic=icons[w.type]||['b-blue','<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/>'];
+    return `<div class="notice ${w.read?'':'unread'}" data-warn="${DATA.warns.indexOf(w)}"><div class="dot ${ic[0]}">${svg(ic[1])}</div>
+      <div><div class="nt">${w.read?'':'<span class="udot"></span>'}${esc(w.type)}</div><div class="ns">${esc(w.content)}</div><div class="nd">${esc(w.time)}</div></div></div>`;
+  }).join('');
+  const un=DATA.warns.filter(w=>!w.read).length;
+  return hero('通知',un+' 条未读 · 共 '+DATA.warnStat.reduce((a,b)=>a+b.count,0).toLocaleString()+' 条',null)+
+    chipRow(['全部','预警','合同预警','薪酬预警','退休预警','证书预警'],state.warnFilter,'warnFilter')+
+    `<div class="sec" style="padding-top:8px"><div class="card">${rows||'<div class="empty">暂无通知</div>'}</div></div>${footNote()}`;
+}
+function pageNoticeDetail(idx){
+  const w=DATA.warns[idx];if(!w)return navbar('通知详情')+'<div class="empty">无数据</div>';
+  return navbar('通知详情',w.type)+`<div class="msgdetail"><h3>${esc(w.type)}</h3>
+    <div class="meta">${esc(w.time)} · ${w.read?'已读':'未读'}</div>
+    <div class="body">${esc(w.content)}</div>
+    <div class="att">消息类型：${esc(w.type)}<br>来源：wl_warn_info（生产库实时预警）</div></div>${footNote()}`;
+}
+
+/* ---------- 通用 ---------- */
+function navbar(title,right=''){return `<div class="navbar"><span class="back" data-back>‹</span><span class="nt">${esc(title)}</span><span class="nr">${esc(right)}</span></div>`}
+function stat(v,l,d='',cls=''){return `<div class="stat ${cls}"><div class="v">${v}</div><div class="l">${l}</div>${d?`<div class="d rd">● ${d}</div>`:''}</div>`}
+function footNote(){return `<div class="foot-note">人力通 · 只读查看<br>数据来源：${esc(DATA.meta.db)} · 更新于 ${esc(DATA.meta.generated)}</div>`}
+
+/* ==== 附件在线预览浮层 ==== */
+function openPreview(pv, title, type, openUrl){
+  const host=document.getElementById('phone');
+  if(!host)return;
+  let body;
+  if(type==='img'){
+    body=`<img src="${esc(pv)}" alt="${esc(title)}" onerror="this.outerHTML='<div class=pv-tip>图片加载失败<br><br><a href=\\''+esc(pv)+'\\' target=_blank style=color:#93C5FD>点此新窗口打开</a></div>'">`;
+  }else{
+    body=`<div class="pv-tip">正在加载在线预览…<br><br>若长时间无响应，请点右上角「新窗口打开」</div><iframe src="${esc(pv)}" style="display:none" onload="this.previousElementSibling.style.display='none';this.style.display='block'"></iframe>`;
+  }
+  const ov=document.createElement('div');
+  ov.className='pv-overlay';ov.id='pvOverlay';
+  ov.innerHTML=`<div class="pv-bar"><span class="pv-close" data-pvclose>‹</span><span class="pv-title">${esc(title)}</span>${openUrl?`<span class="pv-open" data-pvopen="${esc(openUrl)}">新窗口打开</span>`:''}</div><div class="pv-body">${body}</div>`;
+  host.appendChild(ov);
+  ov.querySelector('[data-pvclose]').onclick=closePreview;
+  const ob=ov.querySelector('[data-pvopen]');if(ob)ob.onclick=()=>window.open(ob.dataset.pvopen,'_blank');
+}
+function closePreview(){const ov=document.getElementById('pvOverlay');if(ov)ov.remove()}
+
+const TABS=[{k:'todo',n:'待办',i:'todo'},{k:'staff',n:'人员',i:'staff'},{k:'train',n:'培训',i:'train'},{k:'salary',n:'薪酬',i:'salary'},{k:'notice',n:'通知',i:'notice'}];
+
+function render(){
+  let html='';
+  if(state.view){html=state.view.html;}
+  else{
+    html=state.tab==='todo'?pageTodo():state.tab==='staff'?pageStaff():state.tab==='train'?pageTrain():state.tab==='salary'?pageSalary():pageNotice();
+  }
+  app.innerHTML=html;app.scrollTop=0;
+  tabbar.innerHTML=TABS.map(t=>`<div class="tb ${t.k===state.tab?'on':''}" data-tab="${t.k}">${svg(ICON[t.i])}${t.n}${t.k==='todo'?'<span class="bdg">9+</span>':(t.k==='notice'?`<span class="bdg">${DATA.warns.filter(w=>!w.read).length}</span>`:'')}</div>`).join('');
+  bind();
+}
+function go(html,title){viewStack.push({tab:state.tab});state.view={html,title};render()}
+function back(){const p=viewStack.pop();state.view=null;if(p)state.tab=p.tab;render()}
+
+function bind(){
+  const switchTab=e=>{state.tab=(e.currentTarget||e).dataset.tab;state.view=null;viewStack.length=0;render()};
+  app.querySelectorAll('[data-tab]').forEach(e=>e.onclick=switchTab);
+  tabbar.querySelectorAll('[data-tab]').forEach(e=>e.onclick=switchTab);
+  const bk=app.querySelector('[data-back]');if(bk)bk.onclick=back;
+  // 搜索输入
+  const q=app.querySelector('#q');
+  if(q)q.oninput=e=>{const v=e.target.value;if(q.placeholder.includes('员工')||q.placeholder.includes('工号'))state.staffQ=v;else state.trainQ=v;
+    const pos=q.selectionStart;render();const nq=app.querySelector('#q');if(nq){nq.focus();nq.setSelectionRange(pos,pos)}};
+  // chips
+  app.querySelectorAll('.chip').forEach(e=>e.onclick=()=>{const k=e.dataset.key,v=e.dataset.val;
+    if(k==='staffFilter')state.staffFilter=v;else if(k==='trainFilter')state.trainFilter=v;else if(k==='warnFilter')state.warnFilter=v;render()});
+  // 待办宫格
+  app.querySelectorAll('[data-todo]').forEach(e=>e.onclick=()=>go(pageTodoList(e.dataset.todo),e.dataset.todo));
+  // 人员列表
+  app.querySelectorAll('[data-staff]').forEach(e=>e.onclick=()=>{state.detailTab='基本信息';go(pageStaffDetail(+e.dataset.staff),'员工档案')});
+  // 员工详情标签
+  app.querySelectorAll('[data-dtab]').forEach(e=>e.onclick=()=>{state.detailTab=e.dataset.dtab;state.view.html=pageStaffDetail(state._staffIdx??0,state.detailTab);render()});
+  // 培训卡片
+  app.querySelectorAll('[data-train]').forEach(e=>e.onclick=()=>{const idx=+e.dataset.train;
+    const all=[...DATA.selfs.map(x=>({...x,_k:'自培'})),...DATA.deputes.map(x=>({...x,_k:'委培'})),...DATA.plans.map(x=>({...x,_k:'培训计划',begin:x.month,end:''}))];
+    const c=all[idx];if(c){state.trainKind=c._k;state.trainIdx=idx;go(pageTrainDetail(c._k,c._k==='自培'?DATA.selfs.indexOf(c):c._k==='委培'?DATA.deputes.indexOf(c):DATA.plans.indexOf(c)),'培训详情')}});
+  // 通知
+  app.querySelectorAll('[data-warn]').forEach(e=>e.onclick=()=>go(pageNoticeDetail(+e.dataset.warn),'通知详情'));
+  // 年月切换
+  app.querySelectorAll('[data-month]').forEach(e=>e.onclick=()=>{let i=state.salaryIdx+(+e.dataset.month);
+    if(i<0)i=0;if(i>=DATA.salaryMonths.length)i=DATA.salaryMonths.length-1;state.salaryIdx=i;render()});
+  // 附件预览
+  app.querySelectorAll('[data-pv]').forEach(e=>e.onclick=()=>openPreview(e.dataset.pv,e.dataset.pvt||'附件预览',e.dataset.pvtype||'file',e.dataset.pvopen||''));
+  // 退出登录
+  const lo=app.querySelector('[data-logout]');if(lo)lo.onclick=()=>showLogin();
+}
+// 修正员工详情标签下钻：记录当前员工索引
+const _origGo=go;
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-staff]');
+  if(t)state._staffIdx=+t.dataset.staff;
+},true);
+
+TABS.forEach(t=>{}); // noop
+
+// ===== 登录 & 数据加载 =====
+async function loadData(){
+  try{
+    const res = await fetch(apiURL('/api/bootstrap'), {cache:'no-store',headers:authHeaders()});
+    if(res.status===401){showLogin();return false;}       // 未登录/过期 → 登录页
+    const j = await res.json();
+    if(j && j.success && j.data){
+      DATA = j.data;               // 用后端实时数据（已按权限过滤）覆盖兜底数据
+      hideLogin();render();return true;
+    }
+    if(j && !j.success){ showLogin(); setLoginErr(j.message||'加载失败'); return false; }
+  }catch(e){
+    console.warn('API 加载失败', e);
+  }
+  // 网络异常且无 token 时显示登录页；有 token 时用兜底数据展示
+  if(getToken()){ hideLogin();render();return true; }
+  showLogin();return false;
+}
+function setLoginErr(msg){const el=$('lgErr');if(el)el.textContent=msg||''}
+async function doLogin(){
+  const user=$('lgUser').value.trim(), pwd=$('lgPwd').value;
+  const btn=$('lgBtn');
+  if(!user||!pwd){setLoginErr('请输入账号和密码');return}
+  setLoginErr('');btn.disabled=true;btn.textContent='登录中…';
+  try{
+    const res=await fetch(apiURL('/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({userName:user,password:pwd})});
+    const j=await res.json();
+    if(j&&j.success&&j.data){ setToken(j.data.token); btn.textContent='登 录';btn.disabled=false; loadData(); }
+    else{ setLoginErr(j?.message||'登录失败'); btn.textContent='登 录';btn.disabled=false; }
+  }catch(e){ setLoginErr('网络异常，请重试'); btn.textContent='登 录';btn.disabled=false; }
+}
+// 登录表单事件
+$('lgForm').addEventListener('submit',e=>{e.preventDefault();doLogin()});
+// 启动：有 token 直接加载，否则显示登录页
+if(getToken()){ hideLogin(); loadData(); } else { showLogin(); }
+</script>
+</body>
+</html>
