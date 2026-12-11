@@ -6,11 +6,9 @@
 
 ## 在线访问
 
-仓库开启 GitHub Pages 后：
+**https://llmjyjx.github.io/hr-mobile-frontend/**
 
-```
-https://<你的账号>.github.io/<仓库名>/
-```
+当前后端地址：`https://hundreds-correction-princess-clock.trycloudflare.com`（Cloudflare Quick Tunnel，隧道重启会变，变了改 `index.html` 的 `<meta name="api-base">` 或配置仓库 Variables `API_BASE_URL`）
 
 推送 `main` 分支即自动发布（工作流 `.github/workflows/deploy-pages.yml`）。
 首次使用需在 **Settings → Pages → Source** 选择 **GitHub Actions**。
