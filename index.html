@@ -326,11 +326,21 @@ function pageTodoList(name){
 /* ---------- 人员 ---------- */
 function pageStaff(){
   const list=filteredStaff();
+  const l0=DATA.staff.list||[];
+  const st=DATA.staff.stats||{total:DATA.staff.total||l0.length,zhigong:l0.filter(s=>s.type==='职工').length,
+    tiancheng:l0.filter(s=>s.type==='天诚佳业').length,deptCount:new Set(l0.map(s=>s.project)).size,scopeLabel:'当前权限'};
+  const scope=st.scopeLabel||(DATA.meta&&DATA.meta.user&&DATA.meta.user.scopeLabel)||'当前权限';
   const rows=list.slice(0,50).map((s,i)=>`
-    <div class="row" data-staff="${i}"><div class="av ${['','g','o','p'][i%4]}">${esc(s.name.slice(0,1))}</div>
+    <div class="row" data-staff="${DATA.staff.list.indexOf(s)}"><div class="av ${['','g','o','p'][i%4]}">${esc(s.name.slice(0,1))}</div>
       <div class="info"><div class="t">${esc(s.name)} ${tag(s.type)}</div><div class="s">${esc(s.project)} · ${esc(s.post)} · ${esc(s.code)}</div></div>${svg(ICON.search,'chev')}</div>`).join('');
-  return hero('人员','在职员工 '+DATA.staff.total.toLocaleString()+' 人','多关键字搜索姓名 / 工号 / 部门')+
-    chipRow(['全部','职工','天诚佳业',...[new Set(DATA.staff.list.map(s=>s.project)).size>0?[]:[]]],state.staffFilter,'staffFilter')+
+  return hero('人员','在职员工 '+Number(st.total||0).toLocaleString()+' 人 · 数据范围：'+esc(scope),'多关键字搜索姓名 / 工号 / 部门')+
+    `<div class="stats c3" style="padding:10px 14px 0">
+      <div class="stat sm"><div class="v">${Number(st.zhigong||0).toLocaleString()}</div><div class="l">职工</div></div>
+      <div class="stat sm"><div class="v">${Number(st.tiancheng||0).toLocaleString()}</div><div class="l">天诚佳业</div></div>
+      <div class="stat sm"><div class="v">${Number(st.deptCount||0).toLocaleString()}</div><div class="l">覆盖部门 / 项目</div></div>
+    </div>`+
+    `<div style="padding:8px 16px 0;font-size:10.5px;color:var(--muted)">统计口径：按当前登录账号的数据权限（${esc(scope)}）实时统计</div>`+
+    chipRow(['全部','职工','天诚佳业'],state.staffFilter,'staffFilter')+
     `<div class="sec" style="padding-top:6px"><div class="card">${rows||'<div class="empty">未找到匹配员工</div>'}</div></div>${footNote()}`;
 }
 function filteredStaff(){
@@ -396,14 +406,25 @@ function frow(k,v){return `<div class="frow"><span class="k">${esc(k)}</span><sp
 function isExpired(d){if(!d)return false;const t=new Date(d.replace(/年/g,'-').replace(/月/g,'-'));return t<new Date()}
 
 /* ---------- 培训 ---------- */
+// 培训开始时间解析（兼容 2026-12-01 / 2026-12 / 2026年12月）
+function dtv(d){const s=String(d||'').replace(/[年月]/g,'-').replace(/日/g,'').trim();if(!s)return 0;
+  const t=new Date(s.length===7?s+'-01':s).getTime();return isNaN(t)?0:t}
+// 自培 + 委培 + 培训计划合并，统一按开始时间倒序
+function trainAll(){
+  return [
+    ...DATA.selfs.map((x,i)=>({...x,_k:'自培',_i:i})),
+    ...DATA.deputes.map((x,i)=>({...x,_k:'委培',_i:i})),
+    ...DATA.plans.map((x,i)=>({...x,_k:'培训计划',_i:i,begin:x.month,end:'',hours:x.duration}))
+  ].sort((a,b)=>dtv(b.begin)-dtv(a.begin));
+}
 function pageTrain(){
   const q=state.trainQ.trim().toLowerCase();
-  const all=[...DATA.selfs.map(x=>({...x,_k:'自培'})),...DATA.deputes.map(x=>({...x,_k:'委培'})),...DATA.plans.map(x=>({...x,_k:'培训计划',begin:x.month,end:'',hours:x.duration}))];
+  const all=trainAll();
   const list=all.filter(x=>(state.trainFilter==='全部'||x._k===state.trainFilter)&&(!q||String(x.name).toLowerCase().includes(q))).slice(0,40);
-  const cards=list.map((c,i)=>`<div class="tcard" data-train="${all.indexOf(c)}"><div class="tt"><span>${esc(c.name||'未命名培训')}</span>${tag(c.status||'—')}</div>
+  const cards=list.map((c,i)=>`<div class="tcard" data-train="${c._k}|${c._i}"><div class="tt"><span>${esc(c.name||'未命名培训')}</span>${tag(c.status||'—')}</div>
     <div class="tm"><span><b>类型</b> ${esc(c._k)}</span><span><b>时间</b> ${esc(c.begin||'—')}${c.end?' ~ '+esc(c.end):''}</span>${c.hours?`<span><b>学时</b> ${c.hours}</span>`:''}</div>
     ${c.unit?`<div style="font-size:11px;color:var(--muted)">培训单位：${esc(c.unit)}</div>`:''}</div>`).join('');
-  return hero('培训','本年累计 '+DATA.selfs.length+' 期自培 · '+DATA.deputes.length+' 期委培','搜索培训名称')+
+  return hero('培训','本年累计 '+DATA.selfs.length+' 期自培 · '+DATA.deputes.length+' 期委培 · 按开班时间倒序','搜索培训名称')+
     chipRow(['全部','培训计划','自培','委培','效果评估'],state.trainFilter,'trainFilter')+
     `<div class="sec" style="padding-top:8px">${cards||'<div class="empty">未找到匹配培训</div>'}</div>${footNote()}`;
 }
@@ -535,9 +556,8 @@ function bind(){
   // 员工详情标签
   app.querySelectorAll('[data-dtab]').forEach(e=>e.onclick=()=>{state.detailTab=e.dataset.dtab;state.view.html=pageStaffDetail(state._staffIdx??0,state.detailTab);render()});
   // 培训卡片
-  app.querySelectorAll('[data-train]').forEach(e=>e.onclick=()=>{const idx=+e.dataset.train;
-    const all=[...DATA.selfs.map(x=>({...x,_k:'自培'})),...DATA.deputes.map(x=>({...x,_k:'委培'})),...DATA.plans.map(x=>({...x,_k:'培训计划',begin:x.month,end:''}))];
-    const c=all[idx];if(c){state.trainKind=c._k;state.trainIdx=idx;go(pageTrainDetail(c._k,c._k==='自培'?DATA.selfs.indexOf(c):c._k==='委培'?DATA.deputes.indexOf(c):DATA.plans.indexOf(c)),'培训详情')}});
+  app.querySelectorAll('[data-train]').forEach(e=>e.onclick=()=>{const [k,i]=String(e.dataset.train).split('|');const idx=+i;
+    state.trainKind=k;state.trainIdx=idx;go(pageTrainDetail(k,idx),'培训详情')});
   // 通知
   app.querySelectorAll('[data-warn]').forEach(e=>e.onclick=()=>go(pageNoticeDetail(+e.dataset.warn),'通知详情'));
   // 年月切换
