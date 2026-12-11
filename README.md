@@ -6,7 +6,7 @@
 
 ## 在线访问
 
-**https://llmjyjx.github.io/hr-mobile-frontend/**
+**https://llmjyjx.github.io/CRTGHR/**
 
 当前后端地址：`https://hundreds-correction-princess-clock.trycloudflare.com`（Cloudflare Quick Tunnel，隧道重启会变，变了改 `index.html` 的 `<meta name="api-base">` 或配置仓库 Variables `API_BASE_URL`）
 
