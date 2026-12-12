@@ -266,7 +266,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .lg-btn{width:100%;background:#fff;color:#1D4ED8;font-size:16px;font-weight:750;border:0;border-radius:14px;padding:15px;margin-top:8px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.18)}
 .lg-btn:active{transform:scale(.98)}
 .lg-btn:disabled{opacity:.6}
-.lg-err{color:#FECACA;font-size:12px;text-align:center;min-height:18px;margin-top:10px}
+.lg-err{color:#FECACA;font-size:13px;font-weight:600;text-align:center;min-height:18px;margin-top:10px;line-height:1.5}
 .lg-foot{margin-top:auto;padding:24px;text-align:center;font-size:10.5px;opacity:.7;line-height:1.9;position:relative;z-index:1}
 .lg-hint{background:rgba(255,255,255,.12);border-radius:10px;padding:10px 12px;font-size:10.5px;line-height:1.7;margin:20px 26px 0;position:relative;z-index:1}
 /* 用户信息条 */
@@ -285,6 +285,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
     var b=((document.querySelector('meta[name="api-base"]')||{}).content||'').replace(/\/+$/,'');
     if(b){var l=document.createElement('link');l.rel='preconnect';l.href=b;l.crossOrigin='';document.head.appendChild(l);}
     if(t){
+      // 已过期的 token 不再发请求（服务端必然 401），直接留给主脚本提示重新登录
+      var exp=0;
+      try{
+        var s=(t.split('.')[1]||'').replace(/-/g,'+').replace(/_/g,'/');
+        while(s.length%4)s+='=';
+        var pl=JSON.parse(atob(s)); exp=(pl&&pl.exp?pl.exp*1000:0);
+      }catch(e){}
+      if(exp && exp<=Date.now()+5000) return;
       var c=new AbortController(), tm=setTimeout(function(){c.abort()},8000);
       window.__bootPromise=fetch(b+'/api/bootstrap',{headers:{Authorization:'Bearer '+t},cache:'no-store',signal:c.signal})
         .then(function(r){clearTimeout(tm);return r.json().then(function(j){return {status:r.status,json:j}})})
@@ -330,6 +338,35 @@ let currentUser=null;
 function showLogin(){clearToken();currentUser=null;loginPage.classList.remove('hidden');tabbar.classList.add('hidden');app.innerHTML=''}
 function hideLogin(){loginPage.classList.add('hidden');tabbar.classList.remove('hidden')}
 function authHeaders(){const t=getToken();return t?{'Authorization':'Bearer '+t}:{}}
+// 登录态校验：解析 JWT 载荷判断是否过期（不验签，仅避免明知过期还发请求）
+function jwtPayload(t){
+  try{
+    let s=(t.split('.')[1]||'').replace(/-/g,'+').replace(/_/g,'/');
+    while(s.length%4)s+='=';
+    return JSON.parse(decodeURIComponent(Array.prototype.map.call(atob(s),c=>'%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join('')));
+  }catch(e){return null}
+}
+function tokenExpired(){
+  const t=getToken(); if(!t) return true;
+  const p=jwtPayload(t); if(!p||!p.exp) return false;   // 解析不了就交给服务端判断
+  return p.exp*1000<=Date.now()+5000;
+}
+// 统一的登录态失效处理：清 token + 回登录页 + 明确告知原因（不再静默踢出）
+function handle401(msg){showLogin();setLoginErr(msg||'登录已过期，请重新登录')}
+// 切回页面时复核一次会话（账号可能已被停用/权限已变更）
+async function verifySession(){
+  if(!getToken()||tokenExpired())return;
+  try{
+    const res=await fetch(apiURL('/api/me'),{cache:'no-store',headers:authHeaders()});
+    if(res.status===401){handle401();return}
+    const j=await res.json();
+    if(j&&!j.success&&/停用|不存在|过期|未登录/.test(j.message||'')){handle401(j.message);return}
+    // 数据权限在后台被调整：重新拉一次数据，避免继续展示旧范围的内容
+    const np=j&&j.data&&j.data.perm;
+    const cur=DATA&&DATA.meta&&DATA.meta.user?DATA.meta.user.scope:null;
+    if(np&&cur!=null&&String(np.scope)!==String(cur))loadData();
+  }catch(e){}
+}
 const ICON={
   todo:'<path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-4"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/>',
   staff:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/>',
@@ -492,7 +529,7 @@ async function fetchStaff(withFacets){
   if(withFacets)p.set('facets','1');
   try{
     const res=await fetch(apiURL('/api/staff?'+p.toString()),{cache:'no-store',headers:authHeaders()});
-    if(res.status===401){showLogin();return}
+    if(res.status===401){handle401();return}
     const j=await res.json();
     if(j.code===0&&j.data){
       state.staffData=j.data;
@@ -505,7 +542,7 @@ async function fetchStaff(withFacets){
 async function loadStaffDetail(code,idx){
   try{
     const res=await fetch(apiURL('/api/staff/'+encodeURIComponent(code)),{cache:'no-store',headers:authHeaders()});
-    if(res.status===401){showLogin();return}
+    if(res.status===401){handle401();return}
     const j=await res.json();
     if(j.code===0&&j.data){
       state.detailFull=j.data;
@@ -618,7 +655,7 @@ async function loadTrainDetail(kind,id){
   state._trainLoading=true;
   try{
     const res=await fetch(apiURL('/api/training/'+encodeURIComponent(kind)+'/'+encodeURIComponent(id)),{cache:'no-store',headers:authHeaders()});
-    if(res.status===401){showLogin();return}
+    if(res.status===401){handle401();return}
     const j=await res.json();
     if(j.code===0&&j.data){
       state.trainFull=j.data;
@@ -747,7 +784,7 @@ async function loadSalary(){
     p.set('month',m.full||m.month);
     if(state.salaryFilter!=='全部')p.set('status',state.salaryFilter);
     const res=await fetch(apiURL('/api/salary?'+p.toString()),{cache:'no-store',headers:authHeaders()});
-    if(res.status===401){showLogin();return}
+    if(res.status===401){handle401();return}
     const j=await res.json();
     if(j.code===0&&j.data){
       state.salaryData=j.data;
@@ -776,7 +813,7 @@ function pageUnit(){
 async function loadUnitDetail(id){
   try{
     const res=await fetch(apiURL('/api/unit/'+encodeURIComponent(id)),{cache:'no-store',headers:authHeaders()});
-    if(res.status===401){showLogin();return}
+    if(res.status===401){handle401();return}
     const j=await res.json();
     if(j.code===0&&j.data){
       state.unitData=state.unitData||DATA.units||[];
@@ -1063,7 +1100,7 @@ async function loadData(){
       status=res.status;
       j = await res.json();
     }
-    if(status===401){showLogin();return false;}       // 未登录/过期 → 登录页
+    if(status===401){handle401();return false;}
     if(j && j.success && j.data){
       DATA = j.data;               // 用后端实时数据（已按权限过滤）覆盖兜底数据
       hideLogin();render();
@@ -1104,7 +1141,13 @@ async function doLogin(){
 // 登录表单事件
 $('lgForm').addEventListener('submit',e=>{e.preventDefault();doLogin()});
 // 启动：有 token 先出骨架（页面立即可用），再加载真实数据；否则显示登录页
-if(getToken()){ hideLogin(); renderSkeleton(); loadData(); } else { showLogin(); }
+// 启动：先本地判断登录态是否已过期，避免明知过期还拿旧 token 发请求
+if(getToken()){
+  if(tokenExpired()){ showLogin(); setLoginErr('登录已过期，请重新登录'); }
+  else { hideLogin(); renderSkeleton(); loadData(); }
+} else { showLogin(); }
+// 切回页面时复核会话：账号被停用 / 权限被调整，立刻生效而不是等下次请求
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') verifySession(); });
 </script>
 </body>
 </html>
