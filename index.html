@@ -70,6 +70,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .pav{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#DBEAFE,#BFDBFE);color:var(--primary-d);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;overflow:hidden;position:relative}
 .pav img{width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block}
 .pav.f{background:linear-gradient(135deg,#FCE7F3,#FBCFE8);color:#9D174D}
+.pav.u{background:linear-gradient(135deg,#D1FAE5,#A7F3D0);color:#065F46}
 .pav.f{background:linear-gradient(135deg,#FCE7F3,#FBCFE8);color:#BE185D}
 .pav.off{filter:grayscale(.55);opacity:.72}
 .pinfo{flex:1;min-width:0}
@@ -153,6 +154,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .profile .pa{display:flex;align-items:center;gap:13px}
 .profile .bigav{width:60px;height:60px;border-radius:16px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;flex:0 0 auto;overflow:hidden;position:relative}
 .profile .bigav img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.profile .bigav.u{background:rgba(255,255,255,.2);font-size:24px}
 .profile .pn{font-size:20px;font-weight:750}
 .profile .pr{font-size:11.5px;opacity:.9;margin-top:5px;line-height:1.5}
 .profile .ptags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
@@ -318,7 +320,8 @@ const ICON={
   train:'<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1 2.7 3 6 3s6-2 6-3v-5"/>',
   salary:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',
   notice:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
-  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/>'
+  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/>',
+  unit:'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 10h1M12 10h1M16 10h1M8 13h1M12 13h1M16 13h1"/>'
 };
 const svg=(p,c='')=>`<svg viewBox="0 0 24 24" class="${c}" stroke="currentColor">${p}</svg>`;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -327,7 +330,7 @@ const fmtMoney=n=>'¥'+Number(n||0).toLocaleString('zh-CN');
 const fmtMonth=m=>{const t=String(m||'').match(/^(\d{4})\D?(\d{1,2})/);return t?t[1]+'年'+(+t[2])+'月':String(m||'—')};
 const colorOf=s=>({'职工':'','在岗':'','已上传':'g','已发放':'g','已通过':'g','已完成':'g','有效':'g','未上传':'o','待审核':'o','待开始':'o','即将到期':'o','进行中':'b','已过期':'r','驳回':'r','已驳回':'r'})[s]||'gray';
 
-let state={tab:'todo',view:null,staffFilter:'全部',staffQ:'',staffProject:'',staffPost:'',staffPosition:'',staffProfessional:'',staffTitle:'',staffGender:'',staffAgeMin:'',staffAgeMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,trainFilter:'全部',trainQ:'',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:''};
+let state={tab:'todo',view:null,staffFilter:'全部',staffQ:'',staffProject:'',staffPost:'',staffPosition:'',staffProfessional:'',staffTitle:'',staffGender:'',staffAgeMin:'',staffAgeMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,trainFilter:'全部',trainQ:'',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:'',unitQ:'',unitData:null,currentUnit:null};
 const viewStack=[];
 
 function tag(t,c){return `<span class="tag ${c||colorOf(t)}">${esc(t)}</span>`}
@@ -651,6 +654,72 @@ async function loadSalary(){
   }catch(e){ state.salaryKey=''; }
 }
 
+/* ---------- 单位 ---------- */
+// 单位列表：按在职人数倒序，支持名称搜索
+function pageUnit(){
+  const units=(state.unitData||DATA.units||[]).slice();
+  const q=state.unitQ.trim().toLowerCase();
+  const list=q?units.filter(u=>(u.name||'').toLowerCase().includes(q)):units;
+  const totalStaff=units.reduce((a,u)=>a+(Number(u.count)||0),0);
+  const rows=list.slice(0,200).map((u,i)=>`<div class="prow" data-unit="${esc(u.id)}">
+    <div class="pav u">${esc((u.name||'单').slice(0,1))}</div>
+    <div class="pinfo"><div class="ptop"><span class="pname">${esc(u.name)}</span><span class="pbadge on">${Number(u.count)||0} 人</span></div>
+    <div class="pmeta">职工 ${u.zhigong||0} · 天诚 ${u.tiancheng||0} · 在岗 ${u.onjob||0}</div></div>${svg(ICON.search,'chev')}</div>`).join('');
+  return hero('单位','共 '+units.length+' 个单位 · '+totalStaff.toLocaleString()+' 名在职员工','搜索单位名称')+
+    `<div style="padding:8px 16px 0"><div class="bsbar" style="margin:0">${svg(ICON.search)}<input id="uq" placeholder="搜索单位名称" value="${esc(state.unitQ||'')}"></div></div>`+
+    `<div class="sec" style="padding-top:10px"><div class="sec-h"><h3>单位列表</h3><span class="more">按人数排序 · ${list.length} 个</span></div><div class="card">${rows||'<div class="empty">未找到匹配单位</div>'}</div></div>${footNote()}`;
+}
+// 拉取单位详情（员工/培训/薪酬）
+async function loadUnitDetail(id){
+  try{
+    const res=await fetch(apiURL('/api/unit/'+encodeURIComponent(id)),{cache:'no-store',headers:authHeaders()});
+    if(res.status===401){showLogin();return}
+    const j=await res.json();
+    if(j.code===0&&j.data){
+      state.unitData=state.unitData||DATA.units||[];
+      state.currentUnit=j.data;
+      if(state.view&&state._unitId===id){state.view.html=pageUnitDetail();render()}
+    }else if(j.code===1){ app.innerHTML=navbar('单位详情')+'<div class="empty" style="padding:30px">'+esc(j.message||'无法访问')+'</div>'; }
+  }catch(e){}
+}
+function pageUnitDetail(){
+  const d=state.currentUnit||{unit:{name:'单位'},staff:[],trainings:[],salaries:[],stats:{}};
+  const u=d.unit||{};
+  const tabs=['员工列表','培训信息','薪酬数据'];
+  const t=state.unitTab||'员工列表';
+  const tabbarHtml=`<div class="ptabs">${tabs.map(x=>`<div class="pt ${x===t?'on':''}" data-utab="${x}">${x}</div>`).join('')}</div>`;
+  let body='';
+  if(t==='员工列表'){
+    const st=d.staff||[];
+    const list=st.map(s=>`<div class="prow"><div class="pav ${s.genderText==='女'?'f':''}">${s.photo?`<img src="${esc(apiURL(s.photo))}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none">${esc(s.name.slice(0,1))}</span>`:esc(s.name.slice(0,1))}</div>
+      <div class="pinfo"><div class="ptop"><span class="pname">${esc(s.name)}</span><span class="pbadge">${esc(s.posStatus||'—')}</span></div>
+      <div class="pmeta">${esc(s.type||'—')} · ${esc(s.genderText||'—')} · ${s.age?s.age+'岁':'—'} · ${esc(s.professional||s.post||'—')} · 工号 ${esc(s.code||'—')}</div></div></div>`).join('');
+    body=`<div class="sec" style="padding-top:12px"><div class="sec-h"><h3>在职员工</h3><span class="more">${st.length} 人</span></div><div class="card">${list||'<div class="empty">暂无员工</div>'}</div></div>`;
+  }else if(t==='培训信息'){
+    const tr=d.trainings||[];
+    const list=tr.map(x=>`<div class="item"><div class="it1"><span class="in">${esc(x.name||'—')}</span>${tag(x.kind||'—')}</div>
+      <div class="i2">${x.kind==='培训计划'?('计划年月：<b>'+esc(x.month||'—')+'</b> · 人数：'+esc(x.number||'—')):('起止：<b>'+esc(x.begin||'—')+' ~ '+esc(x.end||'—')+'</b>')}<br>${x.organ||x.unit?'培训单位：'+esc(x.organ||x.unit)+'<br>':''}${x.place?'地点：'+esc(x.place)+'<br>':''}${x.owner?'负责人：'+esc(x.owner)+'<br>':''}状态：${esc(x.status||'—')}</div></div>`).join('');
+    body=`<div class="sec" style="padding-top:12px"><div class="sec-h"><h3>培训信息</h3><span class="more">${tr.length} 条 · 按时间倒序</span></div><div class="card">${list||'<div class="empty">暂无培训信息</div>'}</div></div>`;
+  }else{
+    const sa=d.salaries||[];
+    const list=sa.map(s=>`<div class="row"><div class="av ${s.status==='未上传'?'o':(s.status==='已发放'?'g':'')}">${esc(s.month.replace('年','-').replace('月','').slice(0,1))}</div>
+      <div class="info"><div class="t">${esc(fmtMonth(s.month))} ${tag(s.status)}</div><div class="s">${s.voucher?'凭证号 '+esc(s.voucher):(s.status==='未上传'?'尚未上传凭证':(s.issuePlan?'发放计划：'+esc(s.issuePlan):'—'))}</div></div>
+      <div class="rv money">${s.status==='未上传'?'<span style="color:var(--warn);font-size:11px">未上传</span>':(s.amount?fmtMoney(s.amount):'—')}</div></div>`).join('');
+    body=`<div class="stats">
+        ${stat(String(d.stats.salaryMonths||0),'薪酬月份','按月倒序')}
+        ${stat(String(d.stats.unpaid||0),'未上传','待上传凭证')}
+        ${stat(String(sa.length||0),'数据条数','本项目台账')}
+      </div>
+      <div class="sec" style="padding-top:8px"><div class="sec-h"><h3>薪酬数据</h3><span class="more">按月份倒序 · ${sa.length} 条</span></div><div class="card">${list||'<div class="empty">暂无薪酬数据</div>'}</div>
+      <div class="perm">🔒 空白或未上传状态均标注为「未上传」；薪酬数据按角色权限只读展示。</div></div>`;
+  }
+  const loading=d.staff===undefined?'<div class="dloading">正在加载单位数据…</div>':'';
+  return navbar('单位详情',esc(u.name||''))+
+    `<div class="profile"><div class="pa"><div class="bigav u">${esc((u.name||'单').slice(0,1))}</div><div><div class="pn" style="font-size:17px">${esc(u.name||'单位')}</div>
+    <div class="ptags">${tag((d.stats.staff||0)+' 人')}${tag((d.stats.trainings||0)+' 项培训')}${tag((d.stats.salaryMonths||0)+' 个月薪酬')}</div></div></div></div>`+
+    tabbarHtml+loading+body+footNote();
+}
+
 /* ---------- 通知 ---------- */
 function pageNotice(){
   const q='';// 通知无搜索
@@ -708,14 +777,14 @@ function openPreview(pv, title, type, openUrl){
 }
 function closePreview(){const ov=document.getElementById('pvOverlay');if(ov)ov.remove()}
 
-const TABS=[{k:'todo',n:'待办',i:'todo'},{k:'staff',n:'人员',i:'staff'},{k:'train',n:'培训',i:'train'},{k:'salary',n:'薪酬',i:'salary'},{k:'notice',n:'通知',i:'notice'}];
+const TABS=[{k:'todo',n:'待办',i:'todo'},{k:'staff',n:'人员',i:'staff'},{k:'train',n:'培训',i:'train'},{k:'unit',n:'单位',i:'unit'},{k:'notice',n:'通知',i:'notice'}];
 
 function render(){
   const ae=document.activeElement, wasQ=!!(ae&&ae.id==='q'), caret=wasQ?ae.selectionStart:null;
   let html='';
   if(state.view){html=state.view.html;}
   else{
-    html=state.tab==='todo'?pageTodo():state.tab==='staff'?pageStaff():state.tab==='train'?pageTrain():state.tab==='salary'?pageSalary():pageNotice();
+    html=state.tab==='todo'?pageTodo():state.tab==='staff'?pageStaff():state.tab==='train'?pageTrain():state.tab==='unit'?pageUnit():pageNotice();
   }
   app.innerHTML=html;app.scrollTop=0;
   if(wasQ&&state.searchOpen){const nq=app.querySelector('#q');if(nq){nq.focus();try{nq.setSelectionRange(caret,caret)}catch(e){}}}
@@ -743,6 +812,9 @@ function bind(){
       }else{state.trainQ=v;const pos=q.selectionStart;render();
         const nq=app.querySelector('#q');if(nq){nq.focus();try{nq.setSelectionRange(pos,pos)}catch(e){}}}};
   }
+  // 单位搜索
+  const uq=app.querySelector('#uq');if(uq)uq.oninput=e=>{const v=e.target.value,pos=uq.selectionStart;
+    state.unitQ=v;render();const nq=app.querySelector('#uq');if(nq){nq.focus();try{nq.setSelectionRange(pos,pos)}catch(e){}}};
   // 大搜索：搜索后折叠 / 收起 / 重置
   const bsgo=app.querySelector('#bsgo');if(bsgo)bsgo.onclick=()=>{state.searchOpen=false;const nq=app.querySelector('#q');if(nq)nq.blur();render();fetchStaff(false)};
   const bsc=app.querySelector('#bscollapse');if(bsc)bsc.onclick=()=>{state.searchOpen=false;render()};
@@ -769,6 +841,11 @@ function bind(){
   // 培训卡片
   app.querySelectorAll('[data-train]').forEach(e=>e.onclick=()=>{const [k,i]=String(e.dataset.train).split('|');const idx=+i;
     state.trainKind=k;state.trainIdx=idx;go(pageTrainDetail(k,idx),'培训详情')});
+  // 单位列表 → 详情
+  app.querySelectorAll('[data-unit]').forEach(e=>e.onclick=()=>{const id=e.dataset.unit;
+    state._unitId=id;state.currentUnit=null;state.unitTab='员工列表';go(pageUnitDetail(),'单位详情');loadUnitDetail(id)});
+  // 单位详情标签
+  app.querySelectorAll('[data-utab]').forEach(e=>e.onclick=()=>{state.unitTab=e.dataset.utab;state.view.html=pageUnitDetail();render()});
   // 通知
   app.querySelectorAll('[data-warn]').forEach(e=>e.onclick=()=>go(pageNoticeDetail(+e.dataset.warn),'通知详情'));
   // 年月切换：左＝更早（索引+1），右＝更新（索引-1）
@@ -779,8 +856,7 @@ function bind(){
   app.querySelectorAll('[data-pv]').forEach(e=>e.onclick=()=>openPreview(e.dataset.pv,e.dataset.pvt||'附件预览',e.dataset.pvtype||'file',e.dataset.pvopen||''));
   // 退出登录
   const lo=app.querySelector('[data-logout]');if(lo)lo.onclick=()=>showLogin();
-  // 薪酬：进入页面或切月/切状态后按需拉取明细
-  if(state.tab==='salary'&&!state.view)loadSalary();
+  // 单位：列表数据来自 bootstrap(DATA.units)，无需额外请求；详情按需拉取
   // 人员：首次进入拉筛选条件，条件变化时按需检索
   if(state.tab==='staff'&&!state.view)fetchStaff(!state.staffFacets);
 }
