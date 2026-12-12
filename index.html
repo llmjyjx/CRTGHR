@@ -1435,13 +1435,25 @@ async function doLogin(){
   const btn=$('lgBtn');
   if(!user||!pwd){setLoginErr('请输入账号和密码');return}
   setLoginErr('');btn.disabled=true;btn.textContent='登录中…';
+  const reset=()=>{btn.textContent='登 录';btn.disabled=false};
   try{
     const res=await fetch(apiURL('/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({userName:user,password:pwd})});
-    const j=await res.json();
-    if(j&&j.success&&j.data){ setToken(j.data.token); btn.textContent='登 录';btn.disabled=false; loadData(); }
-    else{ setLoginErr(j?.message||'登录失败'); btn.textContent='登 录';btn.disabled=false; }
-  }catch(e){ setLoginErr('网络异常，请重试'); btn.textContent='登 录';btn.disabled=false; }
+    let j=null; try{ j=await res.json(); }catch(_){ j=null; }
+    if(j&&j.success&&j.data){ setToken(j.data.token); reset(); loadData(); return; }
+    if(j){ setLoginErr(j.message||'登录失败'); reset(); return; }
+    // 返回的不是 JSON：多半是网关/隧道层错误页
+    setLoginErr(res.status>=500 ? `服务暂时不可用（HTTP ${res.status}），请稍后重试` : `响应异常（HTTP ${res.status}），请稍后重试`);
+    reset();
+  }catch(e){
+    // 请求根本没发出去/连不上：探测一次 health，区分「服务已停」与「本机网络问题」
+    let reach=false;
+    try{ const h=await fetch(apiURL('/api/health'),{method:'GET',cache:'no-store'}); reach=h.ok; }catch(_){}
+    setLoginErr(reach
+      ? '与服务器通信被中断，请重试一次'
+      : '连不上后端服务（服务可能正在重启或地址已变更），请 1 分钟后重试；持续失败请联系管理员');
+    reset();
+  }
 }
 // 登录表单事件
 $('lgForm').addEventListener('submit',e=>{e.preventDefault();doLogin()});
