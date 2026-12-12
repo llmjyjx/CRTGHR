@@ -683,41 +683,92 @@ async function loadUnitDetail(id){
   }catch(e){}
 }
 function pageUnitDetail(){
-  const d=state.currentUnit||{unit:{name:'单位'},staff:[],trainings:[],salaries:[],stats:{}};
-  const u=d.unit||{};
-  const tabs=['员工列表','培训信息','薪酬数据'];
-  const t=state.unitTab||'员工列表';
+  const d=state.currentUnit||{unit:{name:'单位'},info:{},staff:[],trainings:[],salaries:[],documents:[],stats:{}};
+  const u=d.unit||{}, info=d.info||{}, stats=d.stats||{};
+  const tabs=['基本信息','人员列表','培训数据','薪酬数据','文档列表'];
+  const t=state.unitTab||'基本信息';
   const tabbarHtml=`<div class="ptabs">${tabs.map(x=>`<div class="pt ${x===t?'on':''}" data-utab="${x}">${x}</div>`).join('')}</div>`;
   let body='';
-  if(t==='员工列表'){
+  // ===== 1. 机构基本信息 =====
+  if(t==='基本信息'){
+    const kv=(k,v)=>frow(k,v&&v!=='—'?esc(v):'—');
+    body=`<div class="info-card">
+      ${kv('机构名称',info.name||u.name)}${kv('机构负责人',info.leader)}${kv('联系电话',info.phone)}${kv('邮箱',info.email)}
+      ${kv('项目类型',info.projectType)}${kv('管理类型',info.manageType)}${kv('施工状态',info.constructionStatus)}${kv('机构属性',info.orgAttribute)}
+      ${kv('开工日期',info.startDate)}${kv('竣工日期',info.completionDate)}
+      ${kv('在职人数',(stats.staff||0)+' 人')}${kv('HR管理员',(stats.hr||0)+' 人')}
+      </div>
+      <div class="stats" style="margin-top:10px">
+        ${stat(String(stats.staff||0),'在职员工','本机构在册')}
+        ${stat(String(stats.trainings||0),'培训记录','自培+委培+计划')}
+        ${stat(String(stats.documents||0),'发文文档','与本机构相关')}
+      </div>${footNote()}`;
+  }
+  // ===== 2. 人员列表（HR 管理员置顶）=====
+  else if(t==='人员列表'){
     const st=d.staff||[];
-    const list=st.map(s=>`<div class="prow"><div class="pav ${s.genderText==='女'?'f':''}">${s.photo?`<img src="${esc(apiURL(s.photo))}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none">${esc(s.name.slice(0,1))}</span>`:esc(s.name.slice(0,1))}</div>
-      <div class="pinfo"><div class="ptop"><span class="pname">${esc(s.name)}</span><span class="pbadge">${esc(s.posStatus||'—')}</span></div>
-      <div class="pmeta">${esc(s.type||'—')} · ${esc(s.genderText||'—')} · ${s.age?s.age+'岁':'—'} · ${esc(s.professional||s.post||'—')} · 工号 ${esc(s.code||'—')}</div></div></div>`).join('');
-    body=`<div class="sec" style="padding-top:12px"><div class="sec-h"><h3>在职员工</h3><span class="more">${st.length} 人</span></div><div class="card">${list||'<div class="empty">暂无员工</div>'}</div></div>`;
-  }else if(t==='培训信息'){
+    const list=st.map((s,i)=>`<div class="prow" data-unitstaff="${i}"><div class="pav ${s.genderText==='女'?'f':''}">${s.photo?`<img src="${esc(apiURL(s.photo))}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none">${esc(s.name.slice(0,1))}</span>`:esc(s.name.slice(0,1))}</div>
+      <div class="pinfo"><div class="ptop"><span class="pname">${esc(s.name)}</span>${s.isHr?tag('HR管理员'):tag(s.posStatus||'—')}</div>
+      <div class="pmeta">${esc(s.type||'—')} · ${esc(s.genderText||'—')} · ${s.age?s.age+'岁':'—'} · ${esc(s.professional||s.post||'—')} · 工号 ${esc(s.code||'—')}</div></div>${svg(ICON.search,'chev')}</div>`).join('');
+    const hrTip=(stats.hr||0)?`<div style="padding:8px 16px 0;font-size:10.5px;color:var(--muted)">★ HR 管理员已排在列表最前面</div>`:'';
+    body=hrTip+`<div class="sec" style="padding-top:8px"><div class="sec-h"><h3>在职员工</h3><span class="more">${st.length} 人</span></div><div class="card">${list||'<div class="empty">暂无员工</div>'}</div></div>${footNote()}`;
+  }
+  // ===== 3. 培训数据（自培 / 委培 / 计划，含审核状态，可点详情）=====
+  else if(t==='培训数据'){
     const tr=d.trainings||[];
-    const list=tr.map(x=>`<div class="item"><div class="it1"><span class="in">${esc(x.name||'—')}</span>${tag(x.kind||'—')}</div>
-      <div class="i2">${x.kind==='培训计划'?('计划年月：<b>'+esc(x.month||'—')+'</b> · 人数：'+esc(x.number||'—')):('起止：<b>'+esc(x.begin||'—')+' ~ '+esc(x.end||'—')+'</b>')}<br>${x.organ||x.unit?'培训单位：'+esc(x.organ||x.unit)+'<br>':''}${x.place?'地点：'+esc(x.place)+'<br>':''}${x.owner?'负责人：'+esc(x.owner)+'<br>':''}状态：${esc(x.status||'—')}</div></div>`).join('');
-    body=`<div class="sec" style="padding-top:12px"><div class="sec-h"><h3>培训信息</h3><span class="more">${tr.length} 条 · 按时间倒序</span></div><div class="card">${list||'<div class="empty">暂无培训信息</div>'}</div></div>`;
-  }else{
+    const kinds=[['全部',tr.length],['自培',stats.self||0],['委培',stats.depute||0],['培训计划',stats.plan||0]];
+    const fk=state.unitTrainKind||'全部';
+    const shown=fk==='全部'?tr:tr.filter(x=>x.kind===fk);
+    const chips=kinds.map(([k,c])=>`<div class="chip ${fk===k?'on':''}" data-utkind="${k}">${k} <span style="opacity:.7">${c}</span></div>`).join('');
+    const list=shown.map((x,i)=>`<div class="item" data-uttrain="${tr.indexOf(x)}"><div class="it1"><span class="in">${esc(x.name||'—')}</span>${tag(x.kind||'—')}${tag(x.status||'—')}</div>
+      <div class="i2">${x.kind==='培训计划'?('计划年月：<b>'+esc(x.month||'—')+'</b> · 人数：'+esc(x.number||'—')):('起止：<b>'+esc(x.begin||'—')+' ~ '+(x.end||'—')+'</b>'+(x.hours?' · 课时 '+x.hours:''))}<br>${x.organ||x.unit?'培训单位：'+esc(x.organ||x.unit)+'<br>':''}${x.place?'地点：'+esc(x.place)+'<br>':''}${x.owner?'负责人：'+esc(x.owner)+'<br>':''}${x.mode?'形式：'+esc(x.mode)+'<br>':''}审核状态：${tag(x.status||'—')}</div></div>`).join('');
+    body=`<div class="chips">${chips}</div>
+      <div class="sec" style="padding-top:8px"><div class="sec-h"><h3>培训数据</h3><span class="more">${shown.length} 条 · 按时间倒序</span></div><div class="card">${list||'<div class="empty">暂无培训记录</div>'}</div></div>${footNote()}`;
+  }
+  // ===== 4. 薪酬数据（月度列表 / 是否上传 / 金额）=====
+  else if(t==='薪酬数据'){
     const sa=d.salaries||[];
     const list=sa.map(s=>`<div class="row"><div class="av ${s.status==='未上传'?'o':(s.status==='已发放'?'g':'')}">${esc(s.month.replace('年','-').replace('月','').slice(0,1))}</div>
-      <div class="info"><div class="t">${esc(fmtMonth(s.month))} ${tag(s.status)}</div><div class="s">${s.voucher?'凭证号 '+esc(s.voucher):(s.status==='未上传'?'尚未上传凭证':(s.issuePlan?'发放计划：'+esc(s.issuePlan):'—'))}</div></div>
+      <div class="info"><div class="t">${esc(fmtMonth(s.month))} ${tag(s.status)}</div><div class="s">${s.uploaded?(s.voucher?'凭证号 '+esc(s.voucher):(s.issuePlan?'发放计划：'+esc(s.issuePlan):'已上传')):'尚未上传凭证'}</div></div>
       <div class="rv money">${s.status==='未上传'?'<span style="color:var(--warn);font-size:11px">未上传</span>':(s.amount?fmtMoney(s.amount):'—')}</div></div>`).join('');
     body=`<div class="stats">
-        ${stat(String(d.stats.salaryMonths||0),'薪酬月份','按月倒序')}
-        ${stat(String(d.stats.unpaid||0),'未上传','待上传凭证')}
-        ${stat(String(sa.length||0),'数据条数','本项目台账')}
+        ${stat(String(stats.salaryMonths||0),'薪酬月份','按月倒序')}
+        ${stat(String(stats.unpaid||0),'未上传','待上传凭证')}
+        ${stat(String(sa.length||0),'数据条数','本机构台账')}
       </div>
       <div class="sec" style="padding-top:8px"><div class="sec-h"><h3>薪酬数据</h3><span class="more">按月份倒序 · ${sa.length} 条</span></div><div class="card">${list||'<div class="empty">暂无薪酬数据</div>'}</div>
-      <div class="perm">🔒 空白或未上传状态均标注为「未上传」；薪酬数据按角色权限只读展示。</div></div>`;
+      <div class="perm">🔒 空白或未上传状态均标注为「未上传」；薪酬数据按角色权限只读展示。</div></div>${footNote()}`;
   }
-  const loading=d.staff===undefined?'<div class="dloading">正在加载单位数据…</div>':'';
-  return navbar('单位详情',esc(u.name||''))+
+  // ===== 5. 文档列表（与该机构相关的所有发文）=====
+  else{
+    const docs=d.documents||[];
+    const list=docs.map(x=>`<div class="item"><div class="it1"><span class="in">${esc(x.title||'—')}</span>${tag(x.status||'—')}</div>
+      <div class="i2">文号：${esc(x.code||'—')}<br>类型：${esc(x.type||'—')} · 适用：${esc(x.staffType||'—')} · 日期：${esc(x.time||'—')}</div></div>`).join('');
+    body=`<div class="sec" style="padding-top:12px"><div class="sec-h"><h3>发文文档</h3><span class="more">${docs.length} 份 · 与本机构相关</span></div><div class="card">${list||'<div class="empty">暂无相关文档</div>'}</div></div>${footNote()}`;
+  }
+  const loading=d.staff===undefined?'<div class="dloading">正在加载机构数据…</div>':'';
+  return navbar('机构详情',esc(u.name||''))+
     `<div class="profile"><div class="pa"><div class="bigav u">${esc((u.name||'单').slice(0,1))}</div><div><div class="pn" style="font-size:17px">${esc(u.name||'单位')}</div>
-    <div class="ptags">${tag((d.stats.staff||0)+' 人')}${tag((d.stats.trainings||0)+' 项培训')}${tag((d.stats.salaryMonths||0)+' 个月薪酬')}</div></div></div></div>`+
-    tabbarHtml+loading+body+footNote();
+    <div class="ptags">${tag((stats.staff||0)+' 人')}${tag((stats.trainings||0)+' 项培训')}${tag((stats.documents||0)+' 份文档')}</div></div></div></div>`+
+    tabbarHtml+loading+body;
+}
+// 机构内培训详情
+function pageUnitTrainDetail(){
+  const d=state.currentUnit||{}, tr=(d.trainings||[])[state._utIdx]||{};
+  const kv=(k,v)=>frow(k,v&&v!=='—'?esc(v):'—');
+  let body='';
+  if(tr.kind==='培训计划'){
+    body=`<div class="info-card">${kv('培训名称',tr.name)}${kv('计划年月',tr.month)}${kv('培训类型',tr.type)}${kv('培训对象',tr.object)}${kv('培训目的',tr.purpose)}${kv('培训时长',tr.duration)}${kv('培训人数',tr.number)}${kv('主办单位',tr.organ)}${kv('培训地点',tr.place)}${kv('状态',tr.status)}</div>`;
+  }else if(tr.kind==='委培'){
+    body=`<div class="info-card">${kv('培训名称',tr.name)}${kv('培训形式',tr.mode)}${kv('开始时间',tr.begin)}${kv('结束时间',tr.end)}${kv('培训单位',tr.unit)}${kv('负责人',tr.owner)}${kv('来源',tr.sources)}${kv('审核状态',tr.status)}</div>
+      ${tr.content?`<div class="sec" style="padding-top:10px"><div class="sec-h"><h3>培训内容</h3></div><div class="info-card"><div style="font-size:12.5px;line-height:1.7;color:var(--text)">${esc(tr.content)}</div></div></div>`:''}`;
+  }else{
+    const n=tr.numbers||{};
+    body=`<div class="info-card">${kv('培训名称',tr.name)}${kv('培训形式',tr.mode)}${kv('开始时间',tr.begin)}${kv('结束时间',tr.end)}${kv('总课时',tr.hours)}${kv('考核方式',tr.assess)}${kv('审核状态',tr.status)}</div>
+      <div class="stats" style="margin-top:10px">${stat(String(n.结业||0),'结业')}${stat(String(n.管理||0),'管理')}${stat(String(n.技术||0),'技术')}${stat(String(n.工人||0),'工人')}${stat(String(n.劳务||0),'劳务')}</div>
+      ${tr.content?`<div class="sec" style="padding-top:10px"><div class="sec-h"><h3>培训内容</h3></div><div class="info-card"><div style="font-size:12.5px;line-height:1.7;color:var(--text)">${esc(tr.content)}</div></div></div>`:''}`;
+  }
+  return navbar('培训详情',esc(tr.kind||''))+`<div class="sec" style="padding-top:14px">${body}</div>${footNote()}`;
 }
 
 /* ---------- 通知 ---------- */
@@ -841,11 +892,22 @@ function bind(){
   // 培训卡片
   app.querySelectorAll('[data-train]').forEach(e=>e.onclick=()=>{const [k,i]=String(e.dataset.train).split('|');const idx=+i;
     state.trainKind=k;state.trainIdx=idx;go(pageTrainDetail(k,idx),'培训详情')});
-  // 单位列表 → 详情
+  // 单位列表 → 机构详情
   app.querySelectorAll('[data-unit]').forEach(e=>e.onclick=()=>{const id=e.dataset.unit;
-    state._unitId=id;state.currentUnit=null;state.unitTab='员工列表';go(pageUnitDetail(),'单位详情');loadUnitDetail(id)});
-  // 单位详情标签
+    state._unitId=id;state.currentUnit=null;state.unitTab='基本信息';state.unitTrainKind='全部';go(pageUnitDetail(),'机构详情');loadUnitDetail(id)});
+  // 机构详情标签
   app.querySelectorAll('[data-utab]').forEach(e=>e.onclick=()=>{state.unitTab=e.dataset.utab;state.view.html=pageUnitDetail();render()});
+  // 培训子分类筛选
+  app.querySelectorAll('[data-utkind]').forEach(e=>e.onclick=()=>{state.unitTrainKind=e.dataset.utkind;state.view.html=pageUnitDetail();render()});
+  // 机构内培训 → 培训详情
+  app.querySelectorAll('[data-uttrain]').forEach(e=>e.onclick=()=>{state._utIdx=+e.dataset.uttrain;go(pageUnitTrainDetail(),'培训详情')});
+  // 机构内员工 → 员工档案（用机构员工列表作为详情数据源）
+  app.querySelectorAll('[data-unitstaff]').forEach(e=>e.onclick=()=>{const idx=+e.dataset.unitstaff;
+    const st=(state.currentUnit&&state.currentUnit.staff)||[];
+    state.staffList=st.map(s=>({...s,gender:s.genderText}));   // 详情列表数据源
+    state._staffIdx=idx;state.detailTab='基本信息';state.detailFull=null;
+    const s=st[idx];
+    go(pageStaffDetail(idx),'员工档案');if(s&&s.code)loadStaffDetail(s.code,idx)});
   // 通知
   app.querySelectorAll('[data-warn]').forEach(e=>e.onclick=()=>go(pageNoticeDetail(+e.dataset.warn),'通知详情'));
   // 年月切换：左＝更早（索引+1），右＝更新（索引-1）
