@@ -1026,13 +1026,19 @@ TABS.forEach(t=>{}); // noop
 
 // ===== 登录 & 数据加载 =====
 async function loadData(){
+  const t0=performance.now();
   try{
     const res = await fetch(apiURL('/api/bootstrap'), {cache:'no-store',headers:authHeaders()});
     if(res.status===401){showLogin();return false;}       // 未登录/过期 → 登录页
     const j = await res.json();
     if(j && j.success && j.data){
       DATA = j.data;               // 用后端实时数据（已按权限过滤）覆盖兜底数据
-      hideLogin();render();return true;
+      hideLogin();render();
+      // 性能门禁：首屏超过 2s 自动标记
+      const ms=Math.round(performance.now()-t0);
+      if(ms>2000) console.warn(`[SLOW] 首屏加载 ${ms}ms（>2000ms，需优化）`);
+      else console.info(`[PERF] 首屏加载 ${ms}ms`);
+      return true;
     }
     if(j && !j.success){ showLogin(); setLoginErr(j.message||'加载失败'); return false; }
   }catch(e){
