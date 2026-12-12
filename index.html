@@ -45,6 +45,40 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .search svg{width:15px;height:15px;flex:0 0 auto;stroke:#94A3B8;fill:none;stroke-width:2}
 .search input{border:none;outline:none;flex:1;font-size:12.5px;color:var(--text);background:transparent;width:100%}
 .search input::placeholder{color:#94A3B8}
+/* 人员页：顶部固定大搜索 + 展开式筛选 */
+.bigsearch{position:sticky;top:0;z-index:12;background:linear-gradient(135deg,#2563EB,#1E40AF);padding:10px 14px 12px;border-radius:0 0 18px 18px;box-shadow:0 6px 18px rgba(30,64,175,.18)}
+.bsbar{display:flex;align-items:center;gap:8px;background:#fff;border-radius:13px;padding:4px 4px 4px 12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.bsbar svg{width:18px;height:18px;stroke:#94A3B8;fill:none;stroke-width:2;flex:0 0 auto}
+.bsbar input{flex:1;min-width:0;border:0;outline:0;font-size:14px;color:var(--text);height:38px;background:transparent}
+.bsbar input::placeholder{color:#94A3B8}
+.bsbtn{border:0;border-radius:10px;background:var(--primary);color:#fff;font-size:13px;font-weight:700;padding:0 15px;height:38px;cursor:pointer;flex:0 0 auto}
+.bspanel{margin-top:10px;background:#fff;border-radius:14px;padding:11px 12px;box-shadow:0 6px 18px rgba(15,23,42,.16);max-height:54vh;overflow-y:auto}
+.bsrow{display:flex;gap:8px;margin-bottom:9px}
+.bsrow>div{flex:1;min-width:0}
+.bslabel{display:block;font-size:10.5px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.bsselect{width:100%;appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 8px;font-size:11.5px;color:#475569;box-shadow:0 1px 5px rgba(30,50,90,.04)}
+.bsage{display:flex;align-items:center;gap:6px}
+.bsage input{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 8px;font-size:12px;color:#475569;background:#fff}
+.bsage span{color:var(--muted);font-size:12px}
+.bsfoot{display:flex;gap:8px;margin-top:10px}
+.bsfoot button{flex:1;border-radius:10px;padding:10px;font-size:12.5px;font-weight:700;cursor:pointer}
+.bsreset{border:1px solid var(--line);background:#fff;color:#475569}
+.bscollapse{border:0;background:var(--primary);color:#fff}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.prow:last-child{border-bottom:none}
+.prow:active{background:#F8FAFD}
+.pav{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#DBEAFE,#BFDBFE);color:var(--primary-d);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.pav.f{background:linear-gradient(135deg,#FCE7F3,#FBCFE8);color:#BE185D}
+.pav.off{filter:grayscale(.55);opacity:.72}
+.pinfo{flex:1;min-width:0}
+.ptop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pname{font-size:14px;font-weight:750}
+.pbadge{font-size:9.5px;padding:2px 6px;border-radius:6px;font-weight:700;white-space:nowrap}
+.pbadge.on{background:var(--softgreen);color:#047857}
+.pbadge.wait{background:var(--softorange);color:#B45309}
+.pbadge.off{background:#EEF2F6;color:#64748B}
+.pmeta{font-size:10.5px;color:var(--muted);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 
 /* 导航栏(详情页) */
 .navbar{position:sticky;top:0;z-index:20;height:calc(52px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);
@@ -289,7 +323,7 @@ const fmtMoney=n=>'¥'+Number(n||0).toLocaleString('zh-CN');
 const fmtMonth=m=>{const t=String(m||'').match(/^(\d{4})\D?(\d{1,2})/);return t?t[1]+'年'+(+t[2])+'月':String(m||'—')};
 const colorOf=s=>({'职工':'','在岗':'','已上传':'g','已发放':'g','已通过':'g','已完成':'g','有效':'g','未上传':'o','待审核':'o','待开始':'o','即将到期':'o','进行中':'b','已过期':'r','驳回':'r','已驳回':'r'})[s]||'gray';
 
-let state={tab:'todo',view:null,staffFilter:'全部',staffQ:'',staffProject:'',staffPost:'',staffData:null,staffFacets:null,staffKey:'',staffList:[],trainFilter:'全部',trainQ:'',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:''};
+let state={tab:'todo',view:null,staffFilter:'全部',staffQ:'',staffProject:'',staffPost:'',staffPosition:'',staffProfessional:'',staffTitle:'',staffGender:'',staffAgeMin:'',staffAgeMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],trainFilter:'全部',trainQ:'',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:''};
 const viewStack=[];
 
 function tag(t,c){return `<span class="tag ${c||colorOf(t)}">${esc(t)}</span>`}
@@ -337,49 +371,75 @@ function pageTodoList(name){
 }
 
 /* ---------- 人员 ---------- */
+function bigSearch(){
+  const fc=state.staffFacets||{};
+  const opts=(arr,cur,label)=>'<option value="">'+label+'</option>'+(arr||[]).map(x=>`<option value="${esc(x.id)}" ${cur===x.id?'selected':''}>${esc(x.name)}（${x.count}）</option>`).join('');
+  const proj=opts(fc.projects,state.staffProject,'全部项目');
+  const post=opts(fc.posts,state.staffPost,'全部岗位');
+  const prof=opts(fc.professions,state.staffProfessional,'全部职位');
+  const ttl=opts(fc.titles,state.staffTitle,'全部职称');
+  const pos=opts(fc.positions,state.staffPosition,'全部状态');
+  const gen=opts(fc.genders,state.staffGender,'全部性别');
+  return `<div class="bigsearch">
+    <div class="bsbar">${svg(ICON.search)}<input id="q" placeholder="搜索姓名 / 工号 / 岗位 / 职位 / 项目" value="${esc(state.staffQ||'')}"><button class="bsbtn" id="bsgo">搜索</button></div>
+    ${state.searchOpen?`<div class="bspanel">
+      <div class="bsrow"><div><span class="bslabel">所在项目</span><select id="fproj" class="bsselect">${proj}</select></div><div><span class="bslabel">岗位</span><select id="fpost" class="bsselect">${post}</select></div></div>
+      <div class="bsrow"><div><span class="bslabel">职位 / 工种</span><select id="fprof" class="bsselect">${prof}</select></div><div><span class="bslabel">职称</span><select id="ftitle" class="bsselect">${ttl}</select></div></div>
+      <div class="bsrow"><div><span class="bslabel">在岗状态</span><select id="fpos" class="bsselect">${pos}</select></div><div><span class="bslabel">性别</span><select id="fgender" class="bsselect">${gen}</select></div></div>
+      <div style="margin-bottom:9px"><span class="bslabel">人员类型</span>${chipRow(['全部','职工','天诚佳业'],state.staffFilter,'staffFilter')}</div>
+      <div><span class="bslabel">年龄区间</span><div class="bsage"><input id="fageMin" type="number" inputmode="numeric" placeholder="最小" value="${esc(state.staffAgeMin||'')}"><span>—</span><input id="fageMax" type="number" inputmode="numeric" placeholder="最大" value="${esc(state.staffAgeMax||'')}"></div></div>
+      <div class="bsfoot"><button class="bsreset" id="bsreset">重置</button><button class="bscollapse" id="bscollapse">收起并查看</button></div>
+    </div>`:''}
+  </div>`;
+}
 function pageStaff(){
   const src=(state.staffData&&state.staffData.list)||DATA.staff.list||[];
   const list=filteredStaff(src);
-  state.staffList=list;                       // 当前列表快照，详情页按索引取数
+  state.staffList=list;
   const l0=DATA.staff.list||[];
-  const st=DATA.staff.stats||{onStaff:DATA.staff.total||l0.length,allTotal:DATA.staff.total||l0.length,
-    zhigong:l0.filter(s=>s.type==='职工').length,tiancheng:l0.filter(s=>s.type==='天诚佳业').length,
-    aux:0,scopeLabel:'当前权限'};
+  const st=DATA.staff.stats||{allTotal:DATA.staff.total||l0.length,zhigong:l0.filter(s=>s.type==='职工').length,
+    tiancheng:l0.filter(s=>s.type==='天诚佳业').length,aux:0,scopeLabel:'当前权限'};
   const scope=st.scopeLabel||(DATA.meta&&DATA.meta.user&&DATA.meta.user.scopeLabel)||'当前权限';
   const allTotal=Number(st.allTotal!==undefined?st.allTotal:st.total)||0;
   const total=state.staffData?state.staffData.total:list.length;
-  const rows=list.slice(0,100).map((s,i)=>`
-    <div class="row" data-staff="${i}"><div class="av ${['','g','o','p'][i%4]}">${esc(s.name.slice(0,1))}</div>
-      <div class="info"><div class="t">${esc(s.name)} ${tag(s.type)}</div><div class="s">${esc(s.project)} · ${esc(s.post)} · ${esc(s.code)}</div></div>${svg(ICON.search,'chev')}</div>`).join('');
-  const fc=state.staffFacets||{projects:[],posts:[]};
-  const projOpts='<option value="">全部项目</option>'+fc.projects.map(x=>`<option value="${esc(x.id)}" ${state.staffProject===x.id?'selected':''}>${esc(x.name)}（${x.count}）</option>`).join('');
-  const postOpts='<option value="">全部岗位</option>'+fc.posts.map(x=>`<option value="${esc(x.id)}" ${state.staffPost===x.id?'selected':''}>${esc(x.name)}（${x.count}）</option>`).join('');
-  return hero('人员','在职员工 '+allTotal.toLocaleString()+' 人 · 数据范围：'+esc(scope),'多关键字搜索姓名 / 工号 / 部门')+
+  const rows=list.slice(0,100).map((s,i)=>{
+    const pos=s.posStatus||'—';
+    const on=String(s.position)==='4'||String(pos).indexOf('在岗')===0;
+    const cls=on?'on':(String(pos).indexOf('待岗')>=0?'wait':'off');
+    const gender=s.genderText||'—';
+    return `<div class="prow" data-staff="${i}"><div class="pav ${gender==='女'?'f':''} ${on?'':'off'}">${esc(s.name.slice(0,1))}</div>
+      <div class="pinfo"><div class="ptop"><span class="pname">${esc(s.name)}</span><span class="pbadge ${cls}">${esc(pos)}</span></div>
+      <div class="pmeta">${esc(s.type||'—')} · ${esc(gender)} · ${s.age?s.age+'岁':'—'} · ${esc(s.professional||s.post||'—')} · ${esc(s.project||'—')}</div></div>${svg(ICON.search,'chev')}</div>`;
+  }).join('');
+  return bigSearch()+hero('人员','在职员工 '+allTotal.toLocaleString()+' 人 · 数据范围：'+esc(scope),'')+
     `<div class="stats">
       <div class="stat"><div class="v">${allTotal.toLocaleString()}</div><div class="l">总人数</div></div>
       <div class="stat"><div class="v">${Number(st.zhigong||0).toLocaleString()}</div><div class="l">职工总数</div></div>
       <div class="stat"><div class="v">${Number(st.tiancheng||0).toLocaleString()}</div><div class="l">天诚人数</div></div>
       <div class="stat"><div class="v">${Number(st.aux||0).toLocaleString()}</div><div class="l">辅助人数</div></div>
     </div>`+
-    `<div style="padding:6px 16px 0;font-size:10.5px;color:var(--muted);line-height:1.6">统计口径：按当前登录账号的数据权限（${esc(scope)}）实时统计，已含辅助性用工；下方列表为职工 / 天诚佳业在册人员</div>`+
-    `<div class="fbar">
-      <select id="fproj" class="fsel">${projOpts}</select>
-      <select id="fpost" class="fsel">${postOpts}</select>
-    </div>`+
-    chipRow(['全部','职工','天诚佳业'],state.staffFilter,'staffFilter')+
-    `<div class="sec" style="padding-top:6px"><div class="sec-h"><h3>员工列表</h3><span class="more">${total} 人</span></div><div class="card">${rows||'<div class="empty">未找到匹配员工</div>'}</div></div>${footNote()}`;
+    `<div style="padding:6px 16px 0;font-size:10.5px;color:var(--muted);line-height:1.6">统计口径：按当前登录账号的数据权限实时统计，已含辅助性用工；下方列表为职工 / 天诚佳业在册人员</div>`+
+    `<div class="sec" style="padding-top:10px"><div class="sec-h"><h3>员工列表</h3><span class="more">${total} 人</span></div><div class="card">${rows||'<div class="empty">未找到匹配员工</div>'}</div></div>${footNote()}`;
 }
 function filteredStaff(src){
   const q=state.staffQ.trim().toLowerCase();
   return (src||[]).filter(s=>{
     const okT=state.staffFilter==='全部'||s.type===state.staffFilter;
-    const okQ=!q||[s.name,s.code,s.project,s.post,s.type].some(v=>String(v||'').toLowerCase().includes(q));
-    return okT&&okQ;
+    const okP=!state.staffProject||s.projectId===state.staffProject;
+    const okJ=!state.staffPost||s.postId===state.staffPost;
+    const okPos=!state.staffPosition||s.position===state.staffPosition;
+    const okProf=!state.staffProfessional||String(s.professional||'').includes(state.staffProfessional);
+    const okTtl=!state.staffTitle||String(s.title||'').includes(state.staffTitle);
+    const okG=!state.staffGender||s.genderText===state.staffGender;
+    const age=Number(s.age)||0;
+    const okA=(!state.staffAgeMin||age>=Number(state.staffAgeMin))&&(!state.staffAgeMax||age<=Number(state.staffAgeMax));
+    const okQ=!q||[s.name,s.code,s.project,s.post,s.professional,s.title,s.type].some(v=>String(v||'').toLowerCase().includes(q));
+    return okT&&okP&&okJ&&okPos&&okProf&&okTtl&&okG&&okA&&okQ;
   });
 }
-// 服务端检索：关键字 + 用工类型 + 项目 + 岗位
+// 服务端检索：关键字 + 用工类型 + 项目 + 岗位 + 职位/职称 + 在岗状态 + 性别 + 年龄
 async function fetchStaff(withFacets){
-  const key=[state.staffQ,state.staffFilter,state.staffProject,state.staffPost].join('|');
+  const key=[state.staffQ,state.staffFilter,state.staffProject,state.staffPost,state.staffPosition,state.staffProfessional,state.staffTitle,state.staffGender,state.staffAgeMin,state.staffAgeMax].join('|');
   if(state.staffData&&state.staffKey===key)return;
   state.staffKey=key;
   const p=new URLSearchParams();
@@ -388,6 +448,12 @@ async function fetchStaff(withFacets){
   if(state.staffFilter!=='全部')p.set('type',state.staffFilter);
   if(state.staffProject)p.set('project',state.staffProject);
   if(state.staffPost)p.set('post',state.staffPost);
+  if(state.staffPosition)p.set('position',state.staffPosition);
+  if(state.staffProfessional)p.set('professional',state.staffProfessional);
+  if(state.staffTitle)p.set('title',state.staffTitle);
+  if(state.staffGender)p.set('gender',state.staffGender);
+  if(state.staffAgeMin)p.set('ageMin',state.staffAgeMin);
+  if(state.staffAgeMax)p.set('ageMax',state.staffAgeMax);
   if(withFacets)p.set('facets','1');
   try{
     const res=await fetch(apiURL('/api/staff?'+p.toString()),{cache:'no-store',headers:authHeaders()});
@@ -622,7 +688,7 @@ function render(){
     html=state.tab==='todo'?pageTodo():state.tab==='staff'?pageStaff():state.tab==='train'?pageTrain():state.tab==='salary'?pageSalary():pageNotice();
   }
   app.innerHTML=html;app.scrollTop=0;
-  if(wasQ){const nq=app.querySelector('#q');if(nq){nq.focus();try{nq.setSelectionRange(caret,caret)}catch(e){}}}
+  if(wasQ&&state.searchOpen){const nq=app.querySelector('#q');if(nq){nq.focus();try{nq.setSelectionRange(caret,caret)}catch(e){}}}
   tabbar.innerHTML=TABS.map(t=>`<div class="tb ${t.k===state.tab?'on':''}" data-tab="${t.k}">${svg(ICON[t.i])}${t.n}${t.k==='todo'?'<span class="bdg">9+</span>':(t.k==='notice'?`<span class="bdg">${DATA.warns.filter(w=>!w.read).length}</span>`:'')}</div>`).join('');
   bind();
 }
@@ -636,11 +702,26 @@ function bind(){
   const bk=app.querySelector('[data-back]');if(bk)bk.onclick=back;
   // 搜索输入
   const q=app.querySelector('#q');
-  if(q)q.oninput=e=>{const v=e.target.value;if(q.placeholder.includes('员工')||q.placeholder.includes('工号'))state.staffQ=v;else state.trainQ=v;
-    const pos=q.selectionStart;render();const nq=app.querySelector('#q');if(nq){nq.focus();nq.setSelectionRange(pos,pos)}};
-  // 项目 / 岗位筛选
-  const fp=app.querySelector('#fproj');if(fp)fp.onchange=e=>{state.staffProject=e.target.value;fetchStaff(false)};
-  const fpo=app.querySelector('#fpost');if(fpo)fpo.onchange=e=>{state.staffPost=e.target.value;fetchStaff(false)};
+  if(q){
+    q.onfocus=()=>{if(state.tab==='staff'&&!state.searchOpen){state.searchOpen=true;render();
+      const nq=app.querySelector('#q');if(nq){nq.focus();try{nq.setSelectionRange(nq.value.length,nq.value.length)}catch(e){}}}};
+    q.oninput=e=>{const v=e.target.value;
+      if(state.tab==='staff'){
+        state.staffQ=v;const pos=q.selectionStart;render();
+        const nq=app.querySelector('#q');if(nq){nq.focus();try{nq.setSelectionRange(pos,pos)}catch(e){}}
+        clearTimeout(window.__staffQt);window.__staffQt=setTimeout(()=>fetchStaff(false),260);
+      }else{state.trainQ=v;const pos=q.selectionStart;render();
+        const nq=app.querySelector('#q');if(nq){nq.focus();try{nq.setSelectionRange(pos,pos)}catch(e){}}}};
+  }
+  // 大搜索：搜索后折叠 / 收起 / 重置
+  const bsgo=app.querySelector('#bsgo');if(bsgo)bsgo.onclick=()=>{state.searchOpen=false;const nq=app.querySelector('#q');if(nq)nq.blur();render();fetchStaff(false)};
+  const bsc=app.querySelector('#bscollapse');if(bsc)bsc.onclick=()=>{state.searchOpen=false;render()};
+  const bsr=app.querySelector('#bsreset');if(bsr)bsr.onclick=()=>{
+    ['staffQ','staffProject','staffPost','staffPosition','staffProfessional','staffTitle','staffGender','staffAgeMin','staffAgeMax'].forEach(k=>state[k]='');
+    state.staffFilter='全部';state.staffData=null;state.staffKey='';state.searchOpen=true;render();fetchStaff(true)};
+  // 展开面板筛选条件
+  const fmap={fproj:'staffProject',fpost:'staffPost',fprof:'staffProfessional',ftitle:'staffTitle',fpos:'staffPosition',fgender:'staffGender',fageMin:'staffAgeMin',fageMax:'staffAgeMax'};
+  Object.keys(fmap).forEach(id=>{const el=app.querySelector('#'+id);if(el)el.onchange=e=>{state[fmap[id]]=e.target.value;fetchStaff(false)}});
   // chips
   app.querySelectorAll('.chip').forEach(e=>e.onclick=()=>{const k=e.dataset.key,v=e.dataset.val;
     if(k==='staffFilter')state.staffFilter=v;else if(k==='trainFilter')state.trainFilter=v;
