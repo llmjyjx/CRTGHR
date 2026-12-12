@@ -330,7 +330,7 @@ const fmtMoney=n=>'¥'+Number(n||0).toLocaleString('zh-CN');
 const fmtMonth=m=>{const t=String(m||'').match(/^(\d{4})\D?(\d{1,2})/);return t?t[1]+'年'+(+t[2])+'月':String(m||'—')};
 const colorOf=s=>({'职工':'','在岗':'','已上传':'g','已发放':'g','已通过':'g','已完成':'g','有效':'g','未上传':'o','待审核':'o','待开始':'o','即将到期':'o','进行中':'b','已过期':'r','驳回':'r','已驳回':'r'})[s]||'gray';
 
-let state={tab:'todo',view:null,staffFilter:'全部',staffQ:'',staffProject:'',staffPost:'',staffPosition:'',staffProfessional:'',staffTitle:'',staffGender:'',staffAgeMin:'',staffAgeMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,trainFilter:'全部',trainQ:'',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:'',unitQ:'',unitData:null,currentUnit:null};
+let state={tab:'todo',view:null,staffFilter:'全部',staffQ:'',staffProject:'',staffPost:'',staffPosition:'',staffProfessional:'',staffTitle:'',staffGender:'',staffAgeMin:'',staffAgeMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,trainFilter:'全部',trainQ:'',trainKind:'自培',trainIdx:0,trainFull:null,trainDetailTab:'培训基本信息',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:'',unitQ:'',unitData:null,currentUnit:null};
 const viewStack=[];
 
 function tag(t,c){return `<span class="tag ${c||colorOf(t)}">${esc(t)}</span>`}
@@ -495,7 +495,7 @@ function pageStaffDetail(idx){
   const photo=(d&&d.base&&d.base.photo)||s.photo||'';
   const av=photo?`<img src="${esc(apiURL(photo))}" alt="${profileName}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none">${profileName.slice(0,1)}</span>`:`<span>${profileName.slice(0,1)}</span>`;
   const prof=`<div class="profile"><div class="pa"><div class="bigav">${av}</div><div><div class="pn">${profileName}</div><div class="pr">${esc(s.post)} · ${esc(s.project)} · 工号 ${profileCode}</div><div class="ptags">${tag(s.type)}${tag(s.posStatus)}</div></div></div></div>`;
-  const tabs=['基本信息','学历','工作信息','履历','家庭'];
+  const tabs=['基本信息','履历','学历','家庭','文档列表'];
   const t=state.detailTab||'基本信息';
   const tabbarHtml=`<div class="ptabs">${tabs.map(x=>`<div class="pt ${x===t?'on':''}" data-dtab="${x}">${x}</div>`).join('')}</div>`;
   const loading=d?'':`<div class="dloading">正在加载完整档案…</div>`;
@@ -512,6 +512,15 @@ function detailTab(s,t,d){
     ${frow('身份证号',b?b.idNumber:'—')}${frow('籍贯',val('hometown','—'))}${frow('出生地',val('birthPlace','—'))}
     ${frow('政治面貌',val('political','—'))}${frow('婚姻状况',val('marital','—'))}${frow('健康状况',val('health','—'))}
     ${frow('联系电话',val('phone','—'))}${frow('邮箱',val('mailbox','—'))}
+    </div>
+    <div class="sec-h" style="margin-top:14px"><h3>工作与岗位</h3></div>
+    <div class="info-card">
+    ${frow('所在项目',s.project)}${frow('岗位',val('professional',s.post))}${frow('岗位状态',val('posStatus',s.posStatus))}
+    ${frow('参加工作时间',val('workDate',s.toWork||'—'))}${frow('到本单位时间',val('joinUnit','—'))}${frow('到公司时间',val('joinCrscDate','—'))}
+    ${frow('司龄',val('workYears','—'))}${frow('调整后工龄',val('adjustedWorkYears','—'))}
+    ${frow('岗位职级',val('positionLevel','—'))}${frow('现任岗位日期',val('currentPositionDate','—'))}
+    ${frow('专业技术职务',val('title','—'))}${frow('职称评定日期',val('professionalTitleDate','—'))}${frow('技能等级',val('skill','—'))}
+    ${frow('入职来源',val('entrySource','—'))}${frow('干部任职日期',val('cadreDate','—'))}
     </div>${footNote()}`;
   // 学历
   if(t==='学历'){
@@ -524,15 +533,15 @@ function detailTab(s,t,d){
       </div>`;
     return top+`<div class="sec"><div class="sec-h"><h3>教育经历</h3><span class="more">${deg.length} 段</span></div>${list||'<div class="empty" style="padding:22px">暂无教育经历明细</div>'}</div>${footNote()}`;
   }
-  // 工作信息
-  if(t==='工作信息')return `<div class="info-card">
-    ${frow('所在项目',s.project)}${frow('岗位',val('professional',s.post))}${frow('岗位状态',val('posStatus',s.posStatus))}
-    ${frow('参加工作时间',val('workDate',s.toWork||'—'))}${frow('到本单位时间',val('joinUnit','—'))}${frow('到公司时间',val('joinCrscDate','—'))}
-    ${frow('司龄',val('workYears','—'))}${frow('调整后工龄',val('adjustedWorkYears','—'))}
-    ${frow('岗位职级',val('positionLevel','—'))}${frow('现任岗位日期',val('currentPositionDate','—'))}
-    ${frow('专业技术职务',val('title','—'))}${frow('职称评定日期',val('professionalTitleDate','—'))}${frow('技能等级',val('skill','—'))}
-    ${frow('入职来源',val('entrySource','—'))}${frow('工作内容',val('jobContent','—'))}${frow('干部任职日期',val('cadreDate','—'))}
-    </div>${footNote()}`;
+  // 文档列表：与该员工相关的所有发文文档
+  if(t==='文档列表'){
+    const docs=(d&&d.documents)||[];
+    const list=docs.map(x=>`<div class="item"><div class="it1"><span class="in">${esc(x.title||'未命名文档')}</span>${tag(x.type||x.kind||'—')}</div>
+      <div class="i2">文号：${esc(x.code||'—')}<br>关联：${esc(x.kind||'—')}${x.status?' · 状态：'+esc(x.status):''}${x.date?' · 日期：'+esc(x.date):''}</div></div>`).join('');
+    const loading2=!d?'<div class="dloading">正在加载文档…</div>':'';
+    return `<div class="sec" style="padding-top:14px"><div class="sec-h"><h3>相关发文文档</h3><span class="more">${docs.length} 份</span></div>
+      ${loading2}${list||(d?'<div class="empty" style="padding:22px">暂无相关文档</div>':'')}</div>${footNote()}`;
+  }
   // 履历
   if(t==='履历'){
     const ch=(d&&d.changes)||[];
@@ -576,27 +585,79 @@ function pageTrain(){
     chipRow(['全部','培训计划','自培','委培','效果评估'],state.trainFilter,'trainFilter')+
     `<div class="sec" style="padding-top:8px">${cards||'<div class="empty">未找到匹配培训</div>'}</div>${footNote()}`;
 }
-function pageTrainDetail(kind,idx){
+// 异步拉取培训详情（基本信息+教师+学员）
+async function loadTrainDetail(kind,id){
+  if(!id)return;
+  state._trainLoading=true;
+  try{
+    const res=await fetch(apiURL('/api/training/'+encodeURIComponent(kind)+'/'+encodeURIComponent(id)),{cache:'no-store',headers:authHeaders()});
+    if(res.status===401){showLogin();return}
+    const j=await res.json();
+    if(j.code===0&&j.data){
+      state.trainFull=j.data;
+      if(!state.view&&state.tab==='train'){state.view.html=pageTrainDetail(state.trainKind,state.trainIdx,state._trainId);render()}
+      else if(state.view&&state._trainId===id){state.view.html=pageTrainDetail(state.trainKind,state.trainIdx,id);render()}
+    }
+  }catch(e){}finally{state._trainLoading=false;}
+}
+function pageTrainDetail(kind,idx,id){
   let c;
   if(kind==='自培')c=DATA.selfs[idx];
   else if(kind==='委培')c=DATA.deputes[idx];
   else if(kind==='培训计划')c=DATA.plans[idx];
   else c=DATA.evals[idx];
-  if(!c)return navbar('培训详情')+'<div class="empty">无数据</div>';
+  const cname=(c&&c.name)||'培训详情';
+  const full=(state.trainFull&&state.trainFull.basic&&state._trainId===id)?state.trainFull:null;
+  const b=full?full.basic:null;
+  const tabs=['培训基本信息','教师信息','学员列表'];
+  const t=state.trainDetailTab||'培训基本信息';
+  const tabbarHtml=`<div class="ptabs">${tabs.map(x=>`<div class="pt ${x===t?'on':''}" data-tdtab="${x}">${x}</div>`).join('')}</div>`;
   let body='';
-  if(kind==='自培')body=`<div class="item"><div class="it1"><span class="in">${esc(c.name)}</span>${tag(c.status)}</div><div class="i2">
-    培训形式：${esc(c.mode)}<br>起止时间：<b>${esc(c.begin)} ~ ${esc(c.end)}</b><br>总课时：<b>${c.hours}</b><br>
-    结业/管理/技术/工人/劳务：<b>${c.numbers['结业']}/${c.numbers['管理']}/${c.numbers['技术']}/${c.numbers['工人']}/${c.numbers['劳务']}</b><br>
-    考核方式：${esc(c.assess||'—')}<br>培训内容：${esc(c.content||'—')}</div></div>`;
-  else if(kind==='委培')body=`<div class="item"><div class="it1"><span class="in">${esc(c.name)}</span>${tag(c.status)}</div><div class="i2">
-    培训形式：${esc(c.mode)}<br>起止时间：<b>${esc(c.begin)} ~ ${esc(c.end)}</b><br>培训内容：${esc(c.content||'—')}<br>
-    培训单位：${esc(c.unit||'—')}<br>负责人：${esc(c.owner||'—')}</div></div>`;
-  else if(kind==='培训计划')body=`<div class="item"><div class="it1"><span class="in">${esc(c.name)}</span>${tag(c.type)}</div><div class="i2">
-    计划年月：<b>${esc(c.month)}</b><br>培训对象：${esc(c.object||'—')}<br>培训目的：${esc(c.purpose||'—')}<br>
-    培训时长：${esc(c.duration)} 次 · 人数：<b>${esc(c.number)}</b><br>主办单位：${esc(c.organizer||'—')}<br>地点：${esc(c.place||'—')}</div></div>`;
-  else body=`<div class="item"><div class="it1"><span class="in">培训效果与费用</span>${tag(c.grade||'—')}</div><div class="i2">
-    培训成绩：<b>${esc(c.score||'—')}</b><br>评估等级：${esc(c.grade||'—')}<br>费用合计：<b>${fmtMoney(c.fee)}</b><br>备注：${esc(c.remark||'—')}</div></div>`;
-  return navbar('培训详情',esc(c._k||kind))+`<div class="sec" style="padding-top:14px">${body}</div>${footNote()}`;
+  if(t==='培训基本信息'){
+    if(kind==='效果评估'){
+      body=`<div class="item"><div class="it1"><span class="in">培训效果与费用</span>${tag(c?c.grade:'—')}</div><div class="i2">
+        培训成绩：<b>${esc(c?c.score:'—')}</b><br>评估等级：${esc(c?c.grade:'—')}<br>费用合计：<b>${fmtMoney(c?c.fee:0)}</b><br>备注：${esc(c?c.remark:'—')}</div></div>`;
+    }else{
+      const mode=(b&&b.mode)||(c&&c.mode)||'—';
+      const begin=(b&&b.begin)||(c&&c.begin)||'—', end=(b&&b.end)||(c&&c.end)||'—';
+      const status=(b&&b.status)||(c&&c.status)||'—';
+      const name=b?b.name:cname;
+      let detail=`<div class="info-card">
+        ${frow('培训名称',esc(name))}${frow('培训类型',esc(kind))}${frow('培训状态',esc(status))}
+        ${frow('培训形式',esc(mode))}${frow('培训单位',esc((b&&b.unit)||(c&&c.unit)||'—'))}${frow('负责人',esc((b&&b.owner)||(c&&c.owner)||'—'))}`;
+      if(kind==='自培'){
+        detail+=`${frow('起止时间',esc(begin)+' ~ '+esc(end))}${frow('总课时',String((b&&b.hours)||(c&&c.hours)||'—'))}
+          ${frow('考核方式',esc((b&&b.assess)||(c&&c.assess)||'—'))}`;
+        const nm=(b&&b.numbers)||(c&&c.numbers)||{};
+        detail+=`${frow('结业人数',esc(nm['结业']||'—'))}${frow('管理/技术',esc(nm['管理']||'—')+' / '+esc(nm['技术']||'—'))}
+          ${frow('工人/劳务',esc(nm['工人']||'—')+' / '+esc(nm['劳务']||'—'))}${frow('备注',esc((b&&b.remark)||'—'))}`;
+      }else if(kind==='委培'){
+        detail+=`${frow('起止时间',esc(begin)+' ~ '+esc(end))}${frow('培训来源',esc((b&&b.sources)||'—'))}
+          ${frow('培训内容',esc((b&&b.content)||(c&&c.content)||'—'))}${frow('备注',esc((b&&b.remark)||'—'))}`;
+      }else if(kind==='培训计划'){
+        detail+=`${frow('计划年月',esc((b&&b.month)||(c&&c.month)||'—'))}${frow('培训对象',esc((b&&b.object)||(c&&c.object)||'—'))}
+          ${frow('培训目的',esc((b&&b.purpose)||(c&&c.purpose)||'—'))}${frow('主办单位',esc((b&&b.organizer)||(c&&c.organizer)||'—'))}
+          ${frow('培训地点',esc((b&&b.place)||(c&&c.place)||'—'))}${frow('计划人数',esc((b&&b.number)||(c&&c.number)||'—'))}`;
+      }
+      detail+=`</div>${(b&&b.content&&kind!=='委培')?`<div class="info-card" style="margin-top:10px">${frow('培训内容',esc(b.content))}</div>`:''}`;
+      body=detail;
+    }
+  }else if(t==='教师信息'){
+    const teachers=(full&&full.teachers)||[];
+    const list=teachers.map(x=>`<div class="item"><div class="it1"><span class="in">${esc(x.name||'—')}</span>${tag(x.source||'教师')}</div>
+      <div class="i2">${x.title?'职称：'+esc(x.title)+'<br>':''}${x.position?'岗位：'+esc(x.position)+'<br>':''}${x.type||x.training?'授课类型：'+esc(x.type||x.training)+'<br>':''}${x.hours?'课时：'+esc(x.hours)+'<br>':''}${x.content?'授课内容：'+esc(x.content):''}</div></div>`).join('');
+    const loading3=!full?'<div class="dloading">正在加载教师信息…</div>':'';
+    body=`<div class="sec" style="padding-top:14px"><div class="sec-h"><h3>教师信息</h3><span class="more">${teachers.length} 人</span></div>${loading3}${list||(full?'<div class="empty" style="padding:22px">暂无教师信息</div>':'')}</div>`;
+  }else{
+    const students=(full&&full.students)||[];
+    const roleStat=(full&&full.roleStat)||{};
+    const statHtml=Object.keys(roleStat).length?`<div class="stats">${Object.keys(roleStat).map(r=>stat(String(roleStat[r]),r,'人')).join('')}</div>`:'';
+    const list=students.map(x=>`<div class="row"><div class="av ${x.role==='管理人员'?'g':''}">${esc((x.name||'—').slice(0,1))}</div>
+      <div class="info"><div class="t">${esc(x.name||'—')} ${tag(x.role||'其他')}</div><div class="s">${esc(x.code||'—')}${x.project?' · '+esc(x.project):''}${x.post?' · '+esc(x.post):''}</div></div></div>`).join('');
+    const loading4=!full?'<div class="dloading">正在加载学员列表…</div>':'';
+    body=`${statHtml}<div class="sec" style="padding-top:${Object.keys(roleStat).length?'8':'14'}px"><div class="sec-h"><h3>学员列表</h3><span class="more">${students.length} 人 · 按身份标注</span></div><div class="card">${loading4}${list||(full?'<div class="empty" style="padding:22px">暂无学员信息</div>':'')}</div></div>`;
+  }
+  return navbar('培训详情',esc(kind))+`<div class="sec" style="padding-top:12px"><div class="sec-h"><h3 style="font-size:16px">${esc(cname)}</h3></div></div>`+tabbarHtml+`<div class="sec" style="padding-top:8px">${body}</div>${footNote()}`;
 }
 
 /* ---------- 薪酬 ---------- */
@@ -828,7 +889,7 @@ function openPreview(pv, title, type, openUrl){
 }
 function closePreview(){const ov=document.getElementById('pvOverlay');if(ov)ov.remove()}
 
-const TABS=[{k:'todo',n:'待办',i:'todo'},{k:'staff',n:'人员',i:'staff'},{k:'train',n:'培训',i:'train'},{k:'unit',n:'单位',i:'unit'},{k:'notice',n:'通知',i:'notice'}];
+const TABS=[{k:'todo',n:'待办',i:'todo'},{k:'staff',n:'员工',i:'staff'},{k:'train',n:'培训',i:'train'},{k:'unit',n:'机构',i:'unit'},{k:'notice',n:'通知',i:'notice'}];
 
 function render(){
   const ae=document.activeElement, wasQ=!!(ae&&ae.id==='q'), caret=wasQ?ae.selectionStart:null;
@@ -891,7 +952,13 @@ function bind(){
   app.querySelectorAll('[data-dtab]').forEach(e=>e.onclick=()=>{state.detailTab=e.dataset.dtab;state.view.html=pageStaffDetail(state._staffIdx??0,state.detailTab);render()});
   // 培训卡片
   app.querySelectorAll('[data-train]').forEach(e=>e.onclick=()=>{const [k,i]=String(e.dataset.train).split('|');const idx=+i;
-    state.trainKind=k;state.trainIdx=idx;go(pageTrainDetail(k,idx),'培训详情')});
+    state.trainKind=k;state.trainIdx=idx;state.trainDetailTab='培训基本信息';state.trainFull=null;
+    const src=k==='自培'?DATA.selfs:k==='委培'?DATA.deputes:k==='培训计划'?DATA.plans:DATA.evals;
+    const tid=(src&&src[idx]&&src[idx].id)||'';state._trainId=tid;
+    go(pageTrainDetail(k,idx,tid),'培训详情');if(tid&&k!=='效果评估')loadTrainDetail(k,tid)});
+  // 培训详情标签
+  app.querySelectorAll('[data-tdtab]').forEach(e=>e.onclick=()=>{state.trainDetailTab=e.dataset.tdtab;
+    state.view.html=pageTrainDetail(state.trainKind,state.trainIdx,state._trainId);render()});
   // 单位列表 → 机构详情
   app.querySelectorAll('[data-unit]').forEach(e=>e.onclick=()=>{const id=e.dataset.unit;
     state._unitId=id;state.currentUnit=null;state.unitTab='基本信息';state.unitTrainKind='全部';go(pageUnitDetail(),'机构详情');loadUnitDetail(id)});
