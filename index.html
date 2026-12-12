@@ -97,7 +97,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .todo-head .sum b{color:var(--danger);font-size:17px}
 .todo-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 14px}
 .todo-item{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:12px 10px;box-shadow:0 2px 9px rgba(30,50,90,.05);cursor:pointer;transition:transform .12s}
-.todo-item:active{transform:scale(.97)}
+.todo-item:active{transform:scale(.97)}.todo-item.sel{outline:2px solid var(--primary);outline-offset:-2px;background:var(--primary-soft,#EFF6FF)}
 .todo-item .ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .todo-item .ic svg{width:21px;height:21px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .todo-item .tt{font-size:12px;font-weight:700;line-height:1.3}
@@ -330,7 +330,7 @@ const fmtMoney=n=>'¥'+Number(n||0).toLocaleString('zh-CN');
 const fmtMonth=m=>{const t=String(m||'').match(/^(\d{4})\D?(\d{1,2})/);return t?t[1]+'年'+(+t[2])+'月':String(m||'—')};
 const colorOf=s=>({'职工':'','在岗':'','已上传':'g','已发放':'g','已通过':'g','已完成':'g','有效':'g','未上传':'o','待审核':'o','待开始':'o','即将到期':'o','进行中':'b','已过期':'r','驳回':'r','已驳回':'r'})[s]||'gray';
 
-let state={tab:'todo',view:null,staffFilter:'全部',staffQ:'',staffProject:'',staffPost:'',staffPosition:'',staffProfessional:'',staffTitle:'',staffGender:'',staffAgeMin:'',staffAgeMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,trainFilter:'全部',trainQ:'',trainKind:'自培',trainIdx:0,trainFull:null,trainDetailTab:'培训基本信息',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:'',unitQ:'',unitData:null,currentUnit:null};
+let state={tab:'todo',view:null,todoCat:'全部',staffFilter:'全部',staffQ:'',staffProject:'',staffPost:'',staffPosition:'',staffProfessional:'',staffTitle:'',staffGender:'',staffAgeMin:'',staffAgeMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,trainFilter:'全部',trainQ:'',trainKind:'自培',trainIdx:0,trainFull:null,trainDetailTab:'培训基本信息',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:'',unitQ:'',unitData:null,currentUnit:null};
 const viewStack=[];
 
 function tag(t,c){return `<span class="tag ${c||colorOf(t)}">${esc(t)}</span>`}
@@ -341,29 +341,40 @@ function keyOf(ph){return ph.includes('员工')||ph.includes('工号')?'staffQ':
 /* ---------- 待办 ---------- */
 function pageTodo(){
   const total=DATA.todo.total.toLocaleString();
-  const items=DATA.todo.types.map((t,i)=>{
-    const colors=['b-blue','b-blue','b-green','b-cyan','b-cyan','b-blue','b-green','b-green','b-yellow','b-orange'];
-    const icons=[
-      '<circle cx="12" cy="8" r="6"/><path d="M8.5 13L7 22l5-3 5 3-1.5-9"/>',
-      '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8l3 3-3 3M22 11H14"/>',
-      '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a1 1 0 0 1 1.4 1.4L17 12.5l2.9 2.9"/><path d="M4 20l4-1 10-10"/>',
-      '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 12 0v2"/><path d="M18 8h4m-2-2v4"/>',
-      '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M14 12l2 2 4-4"/>',
-      '<path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-4"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/>',
-      '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
-      '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
-      '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 11h.01M15 11h.01"/>',
-      '<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>'];
-    return `<div class="todo-item" data-todo="${esc(t.name)}"><div class="ic ${colors[i]}">${svg(icons[i])}</div><div><div class="tt">${esc(t.name)}</div><div class="cnt ${t.count?'':'none'}">${t.count?'待处理：'+t.count.toLocaleString():'—'}</div></div></div>`;
-  }).join('');
-  const recent=DATA.todo.recent.slice(0,4).map(r=>`
-    <div class="row"><div class="av o">${esc(r.subject.slice(0,1))}</div><div class="info"><div class="t">${esc(r.subject)}</div><div class="s">${esc(r.by)} · ${esc(r.time)}</div></div>${svg(ICON.search,'chev')}</div>`).join('');
+  const colors=['b-blue','b-blue','b-green','b-cyan','b-cyan','b-blue','b-green','b-green','b-yellow','b-orange','b-orange','b-blue'];
+  const icons=[
+    '<circle cx="12" cy="8" r="6"/><path d="M8.5 13L7 22l5-3 5 3-1.5-9"/>',
+    '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8l3 3-3 3M22 11H14"/>',
+    '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a1 1 0 0 1 1.4 1.4L17 12.5l2.9 2.9"/><path d="M4 20l4-1 10-10"/>',
+    '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 12 0v2"/><path d="M18 8h4m-2-2v4"/>',
+    '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M14 12l2 2 4-4"/>',
+    '<path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-4"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/>',
+    '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
+    '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 11h.01M15 11h.01"/>',
+    '<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>'];
+  const activeCat=state.todoCat||'全部';
+  const items=DATA.todo.types.filter(t=>t.count>0).map((t,i)=>
+    `<div class="todo-item ${t.name===activeCat?'sel':''}" data-todo="${esc(t.name)}"><div class="ic ${colors[i%colors.length]}">${svg(icons[i%icons.length])}</div><div><div class="tt">${esc(t.name)}</div><div class="cnt">${t.count.toLocaleString()} 项</div></div></div>`).join('');
   const u=DATA.meta&&DATA.meta.user?DATA.meta.user:null;
   const userBar=u?`<div class="userbar"><div class="ub-av">${esc((u.name||'用').slice(0,1))}</div><div class="ub-meta"><div class="ub-n">${esc(u.name)} · ${esc(u.scopeLabel||'')}</div><div class="ub-r">${esc(u.account)}${u.roles&&u.roles.length?' · '+esc(u.roles.slice(0,2).join('/')):''}</div></div><span class="ub-out" data-logout>退出</span></div>`:'';
-  return `${userBar}<div class="todo-head"><div class="t">待办</div><div class="sum">今日待处理<br><b>${total}</b> 项</div></div>
+  // 分类就地筛选待办列表（无详情页）
+  const cat=state.todoCat||'全部';
+  const catMatch={'自培':['自培'],'委培':['委培'],'特种作业证书':['证书'],'人员基本信息变动':['基础信息'],'职称评定':['职称'],'人员调动':['调动'],'退休人员申请':['退休'],'项目人员需求':['需求'],'技能鉴定':['技能'],'见习生定职':['定职'],'发文审批':['发文']};
+  const all=DATA.todo.recent||[];
+  const list=cat==='全部'?all:all.filter(r=>{
+    if(r.cat===cat)return true;
+    const kws=catMatch[cat]||[];
+    return kws.some(x=>String(r.subject||'').includes(x));
+  });
+  const catCount=cat==='全部'?total:(DATA.todo.types.find(t=>t.name===cat)?.count||list.length);
+  const rows=list.map(r=>`<div class="row"><div class="av o">${esc(String(r.subject||'待').slice(0,1))}</div><div class="info"><div class="t" style="line-height:1.5">${esc(r.subject||'—')}</div><div class="s">${esc(r.by||'—')} · ${esc(r.time||'')}${r.type?' · '+esc(r.type):''}</div></div></div>`).join('');
+  const clearChip=cat!=='全部'?`<div class="pt" data-todo="全部" style="display:inline-block;padding:6px 12px;margin:0 12px 8px;background:var(--primary);color:#fff;border-radius:16px;font-size:12px">全部待办 ✕</div>`:'';
+  return `${userBar}<div class="todo-head"><div class="t">待办</div><div class="sum">权限内待处理<br><b>${total}</b> 项</div></div>
   <div class="todo-grid">${items}</div>
-  <div class="sec"><div class="sec-h"><h3>最近待办</h3><span class="more">全部 ›</span></div><div class="card">${recent}</div></div>
-  ${footNote()}`;
+  ${clearChip}
+  <div class="sec" style="padding-top:4px"><div class="sec-h"><h3>${esc(cat==='全部'?'全部待办':cat)}</h3><span class="more">${catCount} 项 · 显示 ${list.length} 条</span></div><div class="card">${rows||'<div class="empty" style="padding:22px">该分类暂无待办明细</div>'}</div></div>
+  <div class="perm">ℹ️ 待办按当前账号数据权限统计，仅供查看核对，不提供审批操作。</div>${footNote()}`;
 }
 function pageTodoList(name){
   const all=DATA.todo.recent.filter(r=>{
@@ -609,8 +620,14 @@ function pageTrainDetail(kind,idx,id){
   const cname=(c&&c.name)||'培训详情';
   const full=(state.trainFull&&state.trainFull.basic&&state._trainId===id)?state.trainFull:null;
   const b=full?full.basic:null;
-  const tabs=['培训基本信息','教师信息','学员列表'];
-  const t=state.trainDetailTab||'培训基本信息';
+  const hasStu=kind==='自培';   // 委培/计划无学员信息，不展示
+  const hasExtra=(kind==='自培'||kind==='委培'); // 附件/教师仅自培委培
+  const tabs=['培训基本信息'];
+  if(hasExtra)tabs.push('教师信息');
+  if(hasStu)tabs.push('学员列表');
+  if(hasExtra)tabs.push('附件资料列表');
+  let t=state.trainDetailTab||'培训基本信息';
+  if(tabs.indexOf(t)<0)t='培训基本信息';
   const tabbarHtml=`<div class="ptabs">${tabs.map(x=>`<div class="pt ${x===t?'on':''}" data-tdtab="${x}">${x}</div>`).join('')}</div>`;
   let body='';
   if(t==='培训基本信息'){
@@ -648,7 +665,7 @@ function pageTrainDetail(kind,idx,id){
       <div class="i2">${x.title?'职称：'+esc(x.title)+'<br>':''}${x.position?'岗位：'+esc(x.position)+'<br>':''}${x.type||x.training?'授课类型：'+esc(x.type||x.training)+'<br>':''}${x.hours?'课时：'+esc(x.hours)+'<br>':''}${x.content?'授课内容：'+esc(x.content):''}</div></div>`).join('');
     const loading3=!full?'<div class="dloading">正在加载教师信息…</div>':'';
     body=`<div class="sec" style="padding-top:14px"><div class="sec-h"><h3>教师信息</h3><span class="more">${teachers.length} 人</span></div>${loading3}${list||(full?'<div class="empty" style="padding:22px">暂无教师信息</div>':'')}</div>`;
-  }else{
+  }else if(t==='学员列表'){
     const students=(full&&full.students)||[];
     const roleStat=(full&&full.roleStat)||{};
     const statHtml=Object.keys(roleStat).length?`<div class="stats">${Object.keys(roleStat).map(r=>stat(String(roleStat[r]),r,'人')).join('')}</div>`:'';
@@ -656,6 +673,15 @@ function pageTrainDetail(kind,idx,id){
       <div class="info"><div class="t">${esc(x.name||'—')} ${tag(x.role||'其他')}</div><div class="s">${esc(x.code||'—')}${x.project?' · '+esc(x.project):''}${x.post?' · '+esc(x.post):''}</div></div></div>`).join('');
     const loading4=!full?'<div class="dloading">正在加载学员列表…</div>':'';
     body=`${statHtml}<div class="sec" style="padding-top:${Object.keys(roleStat).length?'8':'14'}px"><div class="sec-h"><h3>学员列表</h3><span class="more">${students.length} 人 · 按身份标注</span></div><div class="card">${loading4}${list||(full?'<div class="empty" style="padding:22px">暂无学员信息</div>':'')}</div></div>`;
+  }else if(t==='附件资料列表'){
+    const atts=(full&&full.attachments)||[];
+    const fmtSize=n=>n>1048576?(n/1048576).toFixed(1)+'MB':(n>1024?Math.round(n/1024)+'KB':(n?n+'B':''));
+    const list=atts.map((a,i)=>`<div class="row" data-pv="${esc(a.path)}" data-pvtype="${/pdf|doc|docx|xls|xlsx|ppt|txt/i.test(a.name)?'file':'img'}" data-pvopen="${esc(a.direct)}" data-pvt="${esc(a.name)}">
+      <div class="av o">${esc(a.name.split('.').pop().slice(0,3).toUpperCase()||'附')}</div>
+      <div class="info"><div class="t">${esc(a.name)}</div><div class="s">${fmtSize(a.size)}${a.date?' · '+esc(a.date):''}${a.type?' · '+esc(a.type):''}</div></div>${svg(ICON.search,'chev')}</div>`).join('');
+    const loading5=!full?'<div class="dloading">正在加载附件…</div>':'';
+    body=`<div class="sec" style="padding-top:14px"><div class="sec-h"><h3>附件资料</h3><span class="more">${atts.length} 份</span></div><div class="card">${loading5}${list||(full?'<div class="empty" style="padding:22px">暂无附件资料</div>':'')}</div>
+      <div class="perm">📎 附件为只读预览，点击可打开查看。</div></div>`;
   }
   return navbar('培训详情',esc(kind))+`<div class="sec" style="padding-top:12px"><div class="sec-h"><h3 style="font-size:16px">${esc(cname)}</h3></div></div>`+tabbarHtml+`<div class="sec" style="padding-top:8px">${body}</div>${footNote()}`;
 }
@@ -942,8 +968,8 @@ function bind(){
     else if(k==='warnFilter')state.warnFilter=v;
     else if(k==='salaryFilter'){state.salaryFilter=v;state.salaryData=null;state.salaryKey='';}
     render()});
-  // 待办宫格
-  app.querySelectorAll('[data-todo]').forEach(e=>e.onclick=()=>go(pageTodoList(e.dataset.todo),e.dataset.todo));
+  // 待办分类宫格：就地筛选列表，无详情页
+  app.querySelectorAll('[data-todo]').forEach(e=>e.onclick=()=>{state.todoCat=e.dataset.todo;render()});
   // 人员列表
   app.querySelectorAll('[data-staff]').forEach(e=>e.onclick=()=>{const idx=+e.dataset.staff;state._staffIdx=idx;state.detailTab='基本信息';
     const s=(state.staffList&&state.staffList[idx])||DATA.staff.list[idx];
