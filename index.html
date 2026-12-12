@@ -159,6 +159,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .pt{flex:0 0 auto;font-size:12px;color:#64748B;padding:13px 15px;font-weight:600;position:relative;cursor:pointer;white-space:nowrap}
 .pt.on{color:var(--primary);font-weight:750}
 .pt.on::after{content:"";position:absolute;bottom:0;left:15px;right:15px;height:3px;background:var(--primary);border-radius:3px}
+.dloading{margin:14px;text-align:center;font-size:11.5px;color:var(--muted);padding:8px}
 .info-card{margin:14px 14px 0;background:#fff;border-radius:14px;padding:4px 14px;box-shadow:0 2px 9px rgba(30,50,90,.05)}
 .frow{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:12.5px}
 .frow:last-child{border-bottom:none}
@@ -323,7 +324,7 @@ const fmtMoney=n=>'¥'+Number(n||0).toLocaleString('zh-CN');
 const fmtMonth=m=>{const t=String(m||'').match(/^(\d{4})\D?(\d{1,2})/);return t?t[1]+'年'+(+t[2])+'月':String(m||'—')};
 const colorOf=s=>({'职工':'','在岗':'','已上传':'g','已发放':'g','已通过':'g','已完成':'g','有效':'g','未上传':'o','待审核':'o','待开始':'o','即将到期':'o','进行中':'b','已过期':'r','驳回':'r','已驳回':'r'})[s]||'gray';
 
-let state={tab:'todo',view:null,staffFilter:'全部',staffQ:'',staffProject:'',staffPost:'',staffPosition:'',staffProfessional:'',staffTitle:'',staffGender:'',staffAgeMin:'',staffAgeMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],trainFilter:'全部',trainQ:'',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:''};
+let state={tab:'todo',view:null,staffFilter:'全部',staffQ:'',staffProject:'',staffPost:'',staffPosition:'',staffProfessional:'',staffTitle:'',staffGender:'',staffAgeMin:'',staffAgeMax:'',searchOpen:false,staffData:null,staffFacets:null,staffKey:'',staffList:[],detailFull:null,trainFilter:'全部',trainQ:'',warnFilter:'全部',salaryIdx:0,salaryFilter:'全部',salaryData:null,salaryKey:''};
 const viewStack=[];
 
 function tag(t,c){return `<span class="tag ${c||colorOf(t)}">${esc(t)}</span>`}
@@ -466,54 +467,77 @@ async function fetchStaff(withFacets){
     }
   }catch(e){ state.staffKey=''; }
 }
+// 拉取员工完整档案（学历/履历/家庭等子表数据）
+async function loadStaffDetail(code,idx){
+  try{
+    const res=await fetch(apiURL('/api/staff/'+encodeURIComponent(code)),{cache:'no-store',headers:authHeaders()});
+    if(res.status===401){showLogin();return}
+    const j=await res.json();
+    if(j.code===0&&j.data){
+      state.detailFull=j.data;
+      // 仍停留在该员工详情页时刷新
+      if(state.view&&state._staffIdx===idx){state.view.html=pageStaffDetail(idx);render()}
+    }
+  }catch(e){}
+}
 function pageStaffDetail(idx){
-  const s=(state.staffList&&state.staffList[idx])||DATA.staff.list[idx];if(!s)return navbar('员工档案')+'<div class="empty">无数据</div>';
-  const prof=`<div class="profile"><div class="pa"><div class="bigav">${esc(s.name.slice(0,1))}</div><div><div class="pn">${esc(s.name)}</div><div class="pr">${esc(s.post)} · ${esc(s.project)} · 工号 ${esc(s.code)}</div><div class="ptags">${tag(s.type)}${tag(s.posStatus)}</div></div></div></div>`;
-  const tabs=['基本信息','学历职称','证书','培训','合同','档案附件'];
+  const s=(state.staffList&&state.staffList[idx])||DATA.staff.list[idx];
+  const d=(state.detailFull&&state.detailFull.base&&state.detailFull.base.code===s.code)?state.detailFull:null;
+  const src=d?{...s,...d.base}:s;  // 详情接口数据优先，未加载时用列表数据兜底
+  const profileName=esc(s.name), profileCode=esc(s.code);
+  const prof=`<div class="profile"><div class="pa"><div class="bigav">${profileName.slice(0,1)}</div><div><div class="pn">${profileName}</div><div class="pr">${esc(s.post)} · ${esc(s.project)} · 工号 ${profileCode}</div><div class="ptags">${tag(s.type)}${tag(s.posStatus)}</div></div></div></div>`;
+  const tabs=['基本信息','学历','工作信息','履历','家庭'];
   const t=state.detailTab||'基本信息';
   const tabbarHtml=`<div class="ptabs">${tabs.map(x=>`<div class="pt ${x===t?'on':''}" data-dtab="${x}">${x}</div>`).join('')}</div>`;
-  return navbar('员工档案',esc(s.code))+prof+tabbarHtml+detailTab(s,t);
+  const loading=d?'':`<div class="dloading">正在加载完整档案…</div>`;
+  return navbar('员工档案',profileCode)+prof+tabbarHtml+loading+detailTab(s,t,d);
 }
-function detailTab(s,t){
+function detailTab(s,t,d){
+  const b=d?d.base:null;
+  const val=(k,fb)=>b&&b[k]!==undefined&&b[k]!==''?b[k]:fb;
+  // 基本信息
   if(t==='基本信息')return `<div class="info-card">
-    ${frow('员工编号',s.code)}${frow('姓名',s.name)}${frow('员工类型',s.type)}${frow('性别',s.gender)}
-    ${frow('年龄',s.age)}${frow('身份证号',esc(s.code+'').slice(0,2)+'********'+'****')}
-    ${frow('联系电话',s.phone||'—')}${frow('最高学历',s.edu)}${frow('专业技术职务',s.title||'—')}
-    ${frow('政治面貌',s.political||'—')}${frow('参加工作时间',s.toWork)}${frow('到本单位时间',s.joinUnit)}
-    ${frow('所在项目',s.project)}${frow('岗位',s.post)}${frow('岗位状态',tag(s.posStatus))}</div>${footNote()}`;
-  if(t==='学历职称')return `<div class="info-card">
-    ${frow('第一学历',s.firstEdu||'—')}${frow('第一学历毕业院校',s.firstSchool||'—')}${frow('第一学历专业',s.firstMajor||'—')}
-    ${frow('最高学历',s.edu||'—')}${frow('最高学历毕业院校',s.highSchool||'—')}${frow('最高学历专业',s.highMajor||'—')}
-    ${frow('专业技术职务',s.title||'—')}${frow('技能鉴定工种',s.skill||'—')}${frow('工人技术等级',s.workerLevel||'—')}</div>${footNote()}`;
-  if(t==='证书'){
-    const cs=DATA.certs.filter(c=>c.name===s.name).slice(0,8);
-    const list=(cs.length?cs:DATA.certs.slice(0,5)).map(c=>`<div class="item"><div class="it1"><span class="in">${esc(c.work||'岗位证书')}</span>${tag(c.expire&&isExpired(c.expire)?'已过期':'有效')}</div>
-      <div class="i2">证书编号：${esc(c.code||'—')}<br>发证机关：${esc(c.organ||'—')}<br>有效期至：<b>${esc(c.expire||'—')}</b> · 核验：${esc(c.check||'—')}</div></div>`).join('');
-    return `<div class="sec" style="padding-top:14px"><div class="sec-h"><h3>证书台账（含特种作业）</h3><span class="more">${cs.length||DATA.certs.length} 本</span></div>${list}</div>${footNote()}`;
+    ${frow('员工编号',s.code)}${frow('姓名',s.name)}${frow('曾用名',val('formerName','—'))}
+    ${frow('员工类型',s.type)}${frow('性别',s.genderText||s.gender)}${frow('年龄',s.age?s.age+'岁':'—')}
+    ${frow('出生日期',val('birthDate','—'))}${frow('民族',val('ethnicity','—'))}
+    ${frow('身份证号',b?b.idNumber:'—')}${frow('籍贯',val('hometown','—'))}${frow('出生地',val('birthPlace','—'))}
+    ${frow('政治面貌',val('political','—'))}${frow('婚姻状况',val('marital','—'))}${frow('健康状况',val('health','—'))}
+    ${frow('联系电话',val('phone','—'))}${frow('邮箱',val('mailbox','—'))}
+    </div>${footNote()}`;
+  // 学历
+  if(t==='学历'){
+    const deg=(d&&d.degrees)||[];
+    const list=deg.map(x=>`<div class="item"><div class="it1"><span class="in">${esc(x.school||'—')}</span>${tag(x.degree||'—')}</div>
+      <div class="i2">学历层次：<b>${esc(x.degree||'—')}</b>${x.major?' · 专业：'+esc(x.major):''}<br>就读时间：${esc(x.begin||'—')} ~ ${esc(x.end||'—')}${x.remark?'<br>备注：'+esc(x.remark):''}</div></div>`).join('');
+    const top=`<div class="info-card">
+      ${frow('第一学历',val('firstEdu','—'))}${frow('第一学历院校',val('firstSchool','—'))}${frow('第一学历专业',val('firstMajor','—'))}
+      ${frow('最高学历',val('education',val('edu','—')))}${frow('最高学历院校',val('highSchool','—'))}${frow('最高学历专业',val('highMajor','—'))}
+      </div>`;
+    return top+`<div class="sec"><div class="sec-h"><h3>教育经历</h3><span class="more">${deg.length} 段</span></div>${list||'<div class="empty" style="padding:22px">暂无教育经历明细</div>'}</div>${footNote()}`;
   }
-  if(t==='培训'){
-    const list=DATA.selfs.slice(0,5).map(c=>`<div class="item"><div class="it1"><span class="in">${esc(c.name)}</span>${tag(c.status)}</div>
-      <div class="i2">培训形式：${esc(c.mode)} · 课时：<b>${c.hours}</b><br>时间：${esc(c.begin)} ~ ${esc(c.end)}<br>考核方式：${esc(c.assess||'—')}</div></div>`).join('');
-    return `<div class="sec" style="padding-top:14px"><div class="sec-h"><h3>参与培训记录</h3></div>${list}</div>${footNote()}`;
+  // 工作信息
+  if(t==='工作信息')return `<div class="info-card">
+    ${frow('所在项目',s.project)}${frow('岗位',s.post)}${frow('岗位状态',s.posStatus)}
+    ${frow('参加工作时间',val('workDate',s.toWork||'—'))}${frow('到本单位时间',val('joinUnit','—'))}
+    ${frow('司龄',val('workYears','—'))}${frow('调整后工龄',val('adjustedWorkYears','—'))}
+    ${frow('岗位职级',val('positionLevel','—'))}${frow('现任岗位日期',val('currentPositionDate','—'))}
+    ${frow('专业技术职务',val('title','—'))}${frow('技能等级',val('skill','—'))||''}
+    ${frow('入职来源',val('entrySource','—'))}${frow('工作内容',val('jobContent','—'))}
+    </div>${footNote()}`;
+  // 履历
+  if(t==='履历'){
+    const ch=(d&&d.changes)||[];
+    const list=ch.map(x=>`<div class="item"><div class="it1"><span class="in">${esc(x.project||'—')}</span>${tag(x.type||'—')}</div>
+      <div class="i2">岗位：<b>${esc(x.post||'—')}</b>${x.date?' · 时间：'+esc(x.date):''}${x.desc?'<br>'+esc(x.desc):''}${x.remark?'<br>备注：'+esc(x.remark):''}</div></div>`).join('');
+    return `<div class="sec" style="padding-top:14px"><div class="sec-h"><h3>工作履历 / 岗位变动</h3><span class="more">${ch.length} 条</span></div>${list||'<div class="empty" style="padding:22px">暂无履历记录</div>'}</div>${footNote()}`;
   }
-  if(t==='合同'){
-    const cs=DATA.contracts.filter(c=>c.name===s.name).slice(0,6);
-    const list=(cs.length?cs:DATA.contracts.slice(0,4)).map(c=>`<div class="item"><div class="it1"><span class="in">${esc(c.type||'劳动合同')}</span>${tag('在册')}</div>
-      <div class="i2">合同编号：${esc(c.code||'—')}<br>类别：${esc(c.type||'—')} · 年限：${esc(c.duration||'—')}<br>起止：<b>${esc(c.begin)} ~ ${esc(c.end)}</b></div></div>`).join('');
-    return `<div class="sec" style="padding-top:14px"><div class="sec-h"><h3>历次劳动合同</h3></div>${list}</div>${footNote()}`;
-  }
-  if(t==='档案附件'){
-    const atts=s.attachments||[];
-    const photo=s.photo||'';
-    const photoHtml=photo?`<div class="atv-photo"><div class="frame" data-pv="${esc(photo)}" data-pvt="${esc(s.name)} · 证件照" data-pvtype="img"><img src="${esc(photo)}" alt="证件照" onerror="this.parentNode.innerHTML='<div style=&quot;padding:56px 0;text-align:center;color:#94A3B8;font-size:11px&quot;>照片暂不可用</div>'"></div><div class="cap">证件照 · 点击查看大图</div></div>`:'';
-    const ficoCls=ext=>['pdf'].includes(ext)?'pdf':['jpg','jpeg','png','gif','bmp','webp'].includes(ext)?'img':['doc','docx'].includes(ext)?'doc':['zip','rar','7z'].includes(ext)?'zip':'other';
-    const listHtml=atts.length?atts.map((a,i)=>`<div class="atv-item" data-pv="${esc(a.preview)}" data-pvt="${esc(a.name)}" data-pvtype="file" data-pvopen="${esc(a.url)}">
-      <div class="fico ${ficoCls(a.ext)}">${esc((a.ext||'FILE').slice(0,4).toUpperCase())}</div>
-      <div class="atv-meta"><div class="n">${esc(a.name)}</div><div class="d">${esc(a.size)} · ${esc(a.time)}</div></div>
-      <div class="atv-go">预览 ›</div></div>`).join('')
-      :`<div class="empty" style="padding:24px">暂无档案附件</div>`;
-    return `${photoHtml}<div class="atv-list"><div class="sec-h"><h3>档案附件</h3><span class="more">${atts.length} 份</span></div>${listHtml}
-      <div class="perm" style="margin-top:12px"><span>🔒 附件为只读预览，来源于员工人事档案；图片/PDF 通过在线预览服务打开，不提供下载与修改。</span></div></div>${footNote()}`;
+  // 家庭
+  if(t==='家庭'){
+    const fam=(d&&d.families)||[];
+    const list=fam.map(x=>`<div class="item"><div class="it1"><span class="in">${esc(x.name||'—')} <span style="font-size:11px;color:var(--muted);font-weight:500">${esc(x.relation||'—')}</span></span>${x.emergency?tag('紧急联系人'):''}</div>
+      <div class="i2">性别：${esc(x.gender||'—')}${x.birth?' · 出生：'+esc(x.birth):''}${x.political?' · 政治面貌：'+esc(x.political):''}<br>
+      单位：${esc(x.company||'—')}${x.position?' · 职务：'+esc(x.position):''}${x.phone?'<br>电话：'+esc(x.phone):''}${x.remark?'<br>备注：'+esc(x.remark):''}</div></div>`).join('');
+    return `<div class="sec" style="padding-top:14px"><div class="sec-h"><h3>家庭成员</h3><span class="more">${fam.length} 人</span></div>${list||'<div class="empty" style="padding:22px">暂无家庭成员信息</div>'}</div>${footNote()}`;
   }
   return '';
 }
@@ -731,7 +755,9 @@ function bind(){
   // 待办宫格
   app.querySelectorAll('[data-todo]').forEach(e=>e.onclick=()=>go(pageTodoList(e.dataset.todo),e.dataset.todo));
   // 人员列表
-  app.querySelectorAll('[data-staff]').forEach(e=>e.onclick=()=>{state.detailTab='基本信息';go(pageStaffDetail(+e.dataset.staff),'员工档案')});
+  app.querySelectorAll('[data-staff]').forEach(e=>e.onclick=()=>{const idx=+e.dataset.staff;state._staffIdx=idx;state.detailTab='基本信息';
+    const s=(state.staffList&&state.staffList[idx])||DATA.staff.list[idx];
+    state.detailFull=null;go(pageStaffDetail(idx),'员工档案');if(s&&s.code)loadStaffDetail(s.code,idx)});
   // 员工详情标签
   app.querySelectorAll('[data-dtab]').forEach(e=>e.onclick=()=>{state.detailTab=e.dataset.dtab;state.view.html=pageStaffDetail(state._staffIdx??0,state.detailTab);render()});
   // 培训卡片
