@@ -23,7 +23,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 #phone{width:100%;max-width:430px;height:100vh;max-height:932px;background:var(--page);
   display:flex;flex-direction:column;position:relative;overflow:hidden}
 @media(min-width:500px){#phone{height:900px;border-radius:44px;box-shadow:0 30px 70px rgba(25,45,85,.28);border:9px solid #121826}}
-@media(max-width:499px){body{background:var(--page)}#phone{height:100dvh;max-height:none}}
+/* 手机端全屏：高度锁死在视口内，滚动只发生 .app 内部——否则整页会跟着滚，底部 Tab 被内容顶到最下面 */
+@media(max-width:499px){
+  html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+  body{background:var(--page)}
+  /* 兜底：不依赖 dvh（微信 X5 / iOS<15.4 不支持，声明失效会让 #phone 塌成内容高度） */
+  #phone{height:100%;max-height:none}
+}
+/* 支持 dvh 时升级，处理 iOS 地址栏收放导致的视口高度变化 */
+@supports (height:100dvh){@media(max-width:499px){#phone{height:100dvh;max-height:none}}}
 
 .app{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:10vh}
 .app::-webkit-scrollbar{display:none}
