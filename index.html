@@ -277,6 +277,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .userbar .ub-r{font-size:10px;color:#3B82F6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .userbar .ub-out{font-size:10.5px;color:#DC2626;border:1px solid #FCA5A5;padding:5px 9px;border-radius:8px;cursor:pointer;flex:0 0 auto}
 </style>
+<!-- 性能：在解析主脚本前先建连并预取 bootstrap，与页面解析并行（首屏 <2s 的关键） -->
+<script>
+(function(){
+  try{
+    var t=localStorage.getItem('hrMobileToken');
+    var b=((document.querySelector('meta[name="api-base"]')||{}).content||'').replace(/\/+$/,'');
+    if(b){var l=document.createElement('link');l.rel='preconnect';l.href=b;l.crossOrigin='';document.head.appendChild(l);}
+    if(t){
+      window.__bootPromise=fetch(b+'/api/bootstrap',{headers:{Authorization:'Bearer '+t},cache:'no-store'})
+        .then(function(r){return r.json().then(function(j){return {status:r.status,json:j}})})
+        .catch(function(){return null});
+    }
+  }catch(e){}
+})();
+</script>
 </head>
 <body>
 <div id="phone">
@@ -1028,9 +1043,19 @@ TABS.forEach(t=>{}); // noop
 async function loadData(){
   const t0=performance.now();
   try{
-    const res = await fetch(apiURL('/api/bootstrap'), {cache:'no-store',headers:authHeaders()});
-    if(res.status===401){showLogin();return false;}       // 未登录/过期 → 登录页
-    const j = await res.json();
+    let status=0, j=null;
+    // 优先使用 <head> 中提前发起的请求（与页面解析并行），失败再回退
+    if(window.__bootPromise){
+      const pre=await window.__bootPromise;
+      window.__bootPromise=null;
+      if(pre){ status=pre.status; j=pre.json; }
+    }
+    if(!j){
+      const res = await fetch(apiURL('/api/bootstrap'), {cache:'no-store',headers:authHeaders()});
+      status=res.status;
+      j = await res.json();
+    }
+    if(status===401){showLogin();return false;}       // 未登录/过期 → 登录页
     if(j && j.success && j.data){
       DATA = j.data;               // 用后端实时数据（已按权限过滤）覆盖兜底数据
       hideLogin();render();
