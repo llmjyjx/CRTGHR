@@ -294,6 +294,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .fchips::-webkit-scrollbar{display:none}
 .fchip{flex:0 0 auto;font-size:11px;padding:5px 10px;border-radius:14px;background:rgba(255,255,255,.9);color:var(--primary-d);font-weight:600;cursor:pointer;white-space:nowrap}
 .fchip.reset{background:rgba(255,255,255,.22);color:#fff}
+/* 扁平变体：搜索区放在蓝色标题卡下方（与机构页「标题在上、搜索在下」一致），不再自带蓝底与吸顶 */
+.bigsearch.flat{position:static;background:transparent;box-shadow:none;border-radius:0;padding:6px 14px 10px}
+.bigsearch.flat .bssort2{background:#fff;color:#475569;border:1px solid var(--line);box-shadow:0 1px 5px rgba(30,50,90,.04)}
+.bigsearch.flat .bssort2.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.bigsearch.flat .fchip{background:#fff;color:var(--primary-d);border:1px solid var(--line)}
+.bigsearch.flat .fchip.reset{background:#fff;color:#64748B}
 /* ==== 折叠分组 ==== */
 .fold{margin:10px 14px 0;background:#fff;border-radius:14px;box-shadow:0 2px 9px rgba(30,50,90,.05);overflow:hidden}
 .fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:13px 14px;font-size:13px;font-weight:700;cursor:pointer}
@@ -579,10 +585,10 @@ function parseSmart(text) {
   if (!hits.length) return null;
   return { sel, ageMin, ageMax, workMin, workMax, hits, rest: rest.replace(/\s+/g, ' ').trim() };
 }
-function bigSearch() {
+function bigSearch(flat) {
   const tags = selTags(), fc = state.staffFacets || {};
   const sortOpt = SORTS.map(([v, n]) => `<option value="${v}" ${(state.staffSort || 'default') === v ? 'selected' : ''}>${n}</option>`).join('');
-  return `<div class="bigsearch">
+  return `<div class="bigsearch${flat ? ' flat' : ''}">
     <div class="bsbar">${svg(ICON.search)}<input id="q" placeholder="搜索姓名 / 工号 / 岗位 / 职位 / 项目" value="${esc(state.staffQ || '')}"><button class="bsbtn" id="bsgo">搜索</button></div>
     <div class="bsrow2">
       <button class="bssort2 ${state.searchOpen ? 'on' : ''}" id="bsopen">筛选${selTotal() ? ' · ' + selTotal() : ''}</button>
@@ -623,7 +629,7 @@ function pageStaff() {
       <div class="pinfo"><div class="ptop"><span class="pname">${esc(s.name)}</span><span class="pbadge ${cls}">${esc(pos)}</span></div>
       <div class="pmeta">${esc(s.type || '—')} · ${esc(gender)} · ${s.age ? s.age + '岁' : '—'} · ${esc(s.professional || s.post || '—')} · ${esc(s.project || '—')}</div></div><span style="color:#CBD5E1;font-size:18px">›</span></div>`;
   }).join('');
-  return bigSearch() + hero('员工', '在职员工 ' + allTotal.toLocaleString() + ' 人 · 数据范围：' + esc(scope), '') +
+  return hero('员工', '在职员工 ' + allTotal.toLocaleString() + ' 人 · 数据范围：' + esc(scope), '') + bigSearch(true) +
     `<div class="stats">
       <div class="stat"><div class="v">${allTotal.toLocaleString()}</div><div class="l">总人数</div></div>
       <div class="stat"><div class="v">${Number(st.zhigong || 0).toLocaleString()}</div><div class="l">职工总数</div></div>
